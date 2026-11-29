@@ -288,7 +288,6 @@ holaaa,saludo,"¡Hola! Soy el asistente de la UPQ. Puedo ayudarte con admisión,
 buen día a todos,saludo,"¡Hola! Soy el asistente de la UPQ. Puedo ayudarte con admisión, becas, calendario escolar, costos, reinscripción, servicio social, biblioteca, titulación, movilidad e idiomas. ¿Qué necesitas?",interno
 hola hola,saludo,"¡Hola! Soy el asistente de la UPQ. Puedo ayudarte con admisión, becas, calendario escolar, costos, reinscripción, servicio social, biblioteca, titulación, movilidad e idiomas. ¿Qué necesitas?",interno
 "que tal, como andas",saludo,"¡Hola! Soy el asistente de la UPQ. Puedo ayudarte con admisión, becas, calendario escolar, costos, reinscripción, servicio social, biblioteca, titulación, movilidad e idiomas. ¿Qué necesitas?",interno
-bye bye,despedida,"¡Hasta luego! Si te surge otra duda sobre la UPQ, aquí voy a estar.",interno
 cuídate mucho,despedida,"¡Hasta luego! Si te surge otra duda sobre la UPQ, aquí voy a estar.",interno
 me retiro,despedida,"¡Hasta luego! Si te surge otra duda sobre la UPQ, aquí voy a estar.",interno
 hasta la vista,despedida,"¡Hasta luego! Si te surge otra duda sobre la UPQ, aquí voy a estar.",interno
@@ -299,7 +298,6 @@ nos vemos pronto,despedida,"¡Hasta luego! Si te surge otra duda sobre la UPQ, a
 que descanses,despedida,"¡Hasta luego! Si te surge otra duda sobre la UPQ, aquí voy a estar.",interno
 hasta otro rato,despedida,"¡Hasta luego! Si te surge otra duda sobre la UPQ, aquí voy a estar.",interno
 q estés bien,despedida,"¡Hasta luego! Si te surge otra duda sobre la UPQ, aquí voy a estar.",interno
-luego nos vemos,despedida,"¡Hasta luego! Si te surge otra duda sobre la UPQ, aquí voy a estar.",interno
 thx,agradecimiento,"¡De nada! Si necesitas algo más de la UPQ, pregúntame.",interno
 "ok, gracias por todo",agradecimiento,"¡De nada! Si necesitas algo más de la UPQ, pregúntame.",interno
 "mil gracias, muy útil",agradecimiento,"¡De nada! Si necesitas algo más de la UPQ, pregúntame.",interno
