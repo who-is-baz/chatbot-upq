@@ -73,3 +73,25 @@ def test_sin_relacionadas_toma_cualquiera_nueva_y_none_al_final():
     top3 = [("admision", 0.9)]
     assert sugerencia_relacionada(POR_INTENCION, top3, set(LISTA[:2]), LISTA) == LISTA[2]
     assert sugerencia_relacionada(POR_INTENCION, top3, set(LISTA), LISTA) is None
+
+
+def test_agrupar_por_intencion():
+    from src.sugeridas import agrupar_por_intencion
+    grupos = agrupar_por_intencion(["becas?", "costo beca", "hola"], lambda p: "saludo" if "hola" in p else "becas")
+    assert grupos == {"becas": ["becas?", "costo beca"], "saludo": ["hola"]}
+
+
+def test_preguntas_ya_hechas_compara_texto_normalizado():
+    from src.preprocesamiento import limpiar_texto
+    from src.sugeridas import preguntas_ya_hechas
+    todas = ["¿Qué becas hay?", "¿Dónde está la UPQ?"]
+    assert preguntas_ya_hechas(todas, ["que becas hay"], limpiar_texto) == {"¿Qué becas hay?"}
+
+
+def test_bot_no_sugiere_lo_que_ya_se_pregunto():
+    from src.chatbot import ChatbotUPQ
+    bot = ChatbotUPQ()
+    todas = bot.config["preguntas_sugeridas"]
+    r = bot.responder(todas[0])
+    for _ in range(20):
+        assert bot.sugerencia_relacionada([todas[0]], r["top3"]) != todas[0]
