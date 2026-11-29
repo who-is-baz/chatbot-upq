@@ -1,5 +1,6 @@
 """Rotación de preguntas sugeridas: muestra N a la vez sin repetir hasta haber mostrado todas."""
 import random
+from typing import Callable
 
 
 def siguiente_tanda(todas: list[str], vistas: list[str], n: int = 5,
@@ -41,3 +42,22 @@ def sugerencia_relacionada(por_intencion: dict[str, list[str]], top3: list, ya_h
             return rng.choice(nuevas)
     restantes = [p for p in todas if p not in ya_hechas]
     return rng.choice(restantes) if restantes else None
+
+
+def agrupar_por_intencion(preguntas: list[str], clasificar: Callable[[str], str]) -> dict[str, list[str]]:
+    """Agrupa las preguntas sugeridas según la intención que les asigna `clasificar`.
+
+    `clasificar` recibe una pregunta y devuelve su intención (en el bot es el router con el texto limpio).
+    Se recibe como parámetro para que este módulo no dependa del modelo y se pueda probar sin él.
+    """
+    grupos: dict[str, list[str]] = {}
+    for pregunta in preguntas:
+        grupos.setdefault(clasificar(pregunta), []).append(pregunta)
+    return grupos
+
+
+def preguntas_ya_hechas(todas: list[str], textos_usuario: list[str],
+                        normalizar: Callable[[str], str]) -> set[str]:
+    """Preguntas sugeridas que el usuario ya hizo (comparando el texto normalizado)."""
+    hechas = {normalizar(t) for t in textos_usuario}
+    return {p for p in todas if normalizar(p) in hechas}
