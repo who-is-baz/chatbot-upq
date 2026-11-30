@@ -15,6 +15,7 @@ import pandas as pd
 from src import guardrails, herramientas, recuperador, registro, router
 from src.cache import Cache
 from src.preprocesamiento import limpiar_texto
+from src import sugeridas
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -43,6 +44,7 @@ class ChatbotUPQ:
         fallback = self.config["fallback"]
         self.fallbacks = [fallback] if isinstance(fallback, str) else list(fallback)
         self._ultimo_fallback = None
+        self._sugeridas_por_intencion = None  # se calcula la primera vez que se pide
 
     # ------------------------------------------------------------------ API pública
     def responder(self, texto, contexto: str | None = None) -> dict:
@@ -87,6 +89,18 @@ class ChatbotUPQ:
               and not usa_contexto):
             self.cache.set(clave, resultado)
         return self._cerrar(resultado, inicio, texto)
+
+    def sugerencia_relacionada(self, textos_usuario: list[str], top3: list) -> str | None:
+        """Pregunta sugerida relacionada con la última respuesta que el usuario todavía no ha hecho.
+
+        textos_usuario: lo que el usuario ha escrito en la conversación. top3: el de la última respuesta.
+        """
+        todas = self.config["preguntas_sugeridas"]
+        if self._sugeridas_por_intencion is None:
+            self._sugeridas_por_intencion = sugeridas.agrupar_por_intencion(
+                todas, lambda p: router.predecir(limpiar_texto(p))["intencion"])
+        hechas = sugeridas.preguntas_ya_hechas(todas, textos_usuario, limpiar_texto)
+        return sugeridas.sugerencia_relacionada(self._sugeridas_por_intencion, top3, hechas, todas)
 
     def responder_intencion(self, intencion: str, texto: str = "") -> dict:
         """Contesta una intención elegida por el usuario en el "¿Quisiste decir…?"."""

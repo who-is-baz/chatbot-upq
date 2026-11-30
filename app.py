@@ -8,10 +8,8 @@ from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 
-from src import router
 from src.chatbot import NIVEL_ACLARACION, ChatbotUPQ
-from src.preprocesamiento import limpiar_texto
-from src.sugeridas import siguiente_tanda, sugerencia_relacionada
+from src.sugeridas import siguiente_tanda
 
 RAIZ = Path(__file__).resolve().parent
 LOGO = RAIZ / "assets" / "img" / "institucion" / "logo_upq.svg"
@@ -84,13 +82,8 @@ def cargar_bot() -> ChatbotUPQ:
 bot = cargar_bot()
 
 
-@st.cache_resource
-def sugeridas_por_intencion() -> dict[str, list[str]]:
-    """Agrupa las preguntas sugeridas por la intención que les asigna el modelo (para el placeholder)."""
-    grupos: dict[str, list[str]] = {}
-    for pregunta in bot.config["preguntas_sugeridas"]:
-        grupos.setdefault(router.predecir(limpiar_texto(pregunta))["intencion"], []).append(pregunta)
-    return grupos
+
+
 estado = st.session_state
 estado.setdefault("mensajes", [])     # [{"rol", "texto", "resultado"}]
 estado.setdefault("pendiente", None)  # pregunta o intención por responder en este ciclo
@@ -303,9 +296,6 @@ if estado.pendiente:
                             "resultado": resultado, "pregunta": pendiente["texto"]})
     if resultado["nivel"] == "respuesta" and resultado["origen"] in ("modelo", "cache"):
         estado.ultima_intencion = resultado["intencion"]
-    hechas = {limpiar_texto(m["texto"]) for m in estado.mensajes if m["rol"] == "usuario"}
-    pendientes = [p for p in bot.config["preguntas_sugeridas"] if limpiar_texto(p) not in hechas]
-    estado.sugerencia = sugerencia_relacionada(
-        sugeridas_por_intencion(), resultado["top3"], set(bot.config["preguntas_sugeridas"]) - set(pendientes),
-        bot.config["preguntas_sugeridas"])
+    textos_usuario = [m["texto"] for m in estado.mensajes if m["rol"] == "usuario"]
+    estado.sugerencia = bot.sugerencia_relacionada(textos_usuario, resultado["top3"])
     st.rerun()
