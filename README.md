@@ -33,7 +33,7 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
   intentos de manipulación y preguntas sobre otras instituciones; el registro no guarda datos personales.
 - **Sabe decir "no sé":** con confianza media pregunta "¿Quisiste decir…?" con las 3 opciones más probables, y con
   confianza baja da los datos de contacto en lugar de adivinar.
-- **Retroalimentación registrada:** los 👍/👎 se guardan sin datos personales en `logs/consultas.jsonl` para
+- **Registro de consultas:** cada pregunta se guarda sin datos personales en `logs/consultas.jsonl` para
   revisar qué preguntas fallan y agregarlas como variantes; el reentrenamiento es manual y reproducible (ver abajo).
 - **Transparente:** el modo técnico muestra en cada respuesta la intención, la confianza, el top-3, el origen y la
   latencia, además de los aciertos de la caché.
@@ -193,9 +193,8 @@ las consultas reales de usuarios.
   esté en la lista pasa al modelo.
 - **Datos con vigencia:** algunas respuestas dependen de convocatorias o calendarios con fecha; hay que actualizarlas
   cuando la UPQ publique nuevas versiones (`docs/INVENTARIO_FUENTES.md` indica la vigencia de cada fuente).
-- **Retroalimentación semiautomática:** `scripts/revisar_registro.py` junta los 👎, los fallbacks y los
-  "¿Quisiste decir…?", pero escribir las variantes nuevas sigue siendo manual (a propósito: las frases de prueba
-  no se copian al corpus).
+- **Sin retroalimentación del usuario:** la interfaz no pide calificar respuestas; los fallbacks y aclaraciones
+  del registro se revisan con `scripts/revisar_registro.py` y se agregan a mano como variantes del corpus.
 
 ## Interfaz
 
@@ -210,7 +209,7 @@ La interfaz (`app.py`, Streamlit) sigue la identidad visual de [upq.mx](https://
 - **Encabezado** con el logo y "UNIVERSIDAD **POLITÉCNICA** DE QUERÉTARO", barra flotante de redes
   y pie de página con contacto, enlaces oficiales y redes.
 - **Cada respuesta** muestra la imagen del fragmento (si la tiene), la fuente oficial como enlace y su vigencia.
-- **Preguntas sugeridas** como tarjetas, control de tamaño de texto, modo técnico y 👍/👎.
+- **Preguntas sugeridas** como tarjetas, control de tamaño de texto, modo oscuro y modo técnico.
 - Los estilos viven en `assets/estilos.css`; los íconos de redes son de Font Awesome Free (CC BY 4.0),
   guardados en `assets/img/redes/` para que funcionen sin internet.
 
@@ -296,8 +295,8 @@ celular (misma red wifi) usa la *Network URL* que aparece en la terminal. Para d
 python scripts/revisar_registro.py
 ```
 Lee `logs/consultas.jsonl` (lo escribe la app; no se sube al repo) y exporta a `logs/revision_registro.csv` las
-consultas con 👎, las que cayeron en fallback y las de "¿Quisiste decir…?", con su intención, confianza y cuántas
-veces se repitieron. Sirve para encontrar variantes que faltan en el corpus, **no** para copiarlas tal cual.
+consultas que cayeron en fallback y las de "¿Quisiste decir…?", con su intención, confianza y cuántas veces se
+repitieron (si un registro antiguo trae votos 👎, también los incluye). Sirve para encontrar variantes que faltan en el corpus, **no** para copiarlas tal cual.
 
 ## Estructura
 
@@ -380,7 +379,7 @@ una dueña de sus archivos:
 | Entregable | Archivos |
 |---|---|
 | Orquestador (flujo completo y 3 niveles de fallback) | `src/chatbot.py` |
-| Interfaz de chat, preguntas sugeridas, modo técnico, 👍/👎 | `app.py`, `assets/`, `.streamlit/config.toml` |
+| Interfaz de chat, preguntas sugeridas, modo oscuro, modo técnico | `app.py`, `assets/`, `.streamlit/config.toml` |
 | Recuperador de fragmentos TF-IDF dentro de la intención | `src/recuperador.py` |
 | Herramientas deterministas (calendario, contacto, enlaces oficiales) | `src/herramientas.py`, `data/herramientas/` |
 | Caché LRU con métrica de aciertos | `src/cache.py` |
