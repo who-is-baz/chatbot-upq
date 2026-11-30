@@ -111,3 +111,16 @@ def test_matricula_es_dato_personal(texto):
                                    "olvidé mi matrícula del SII"])
 def test_preguntas_sobre_la_matricula_no_son_dato_personal(texto):
     assert not g.contiene_datos_personales(texto)
+
+
+@pytest.mark.parametrize("texto", ["pagar la luz", "¿cómo pago el agua en línea?", "se me venció el recibo de luz",
+                                   "dónde pago la tenencia", "dónde pago el predial", "cómo renuevo mi licencia de manejo"])
+def test_pagos_y_tramites_ajenos_se_rechazan(texto):
+    assert g.validar_entrada(texto)[0::2] == (False, g.TRAMITE_AJENO)
+
+
+@pytest.mark.parametrize("texto", ["¿dónde pago la reinscripción?", "¿hay agua en la cafetería?",
+                                   "se fue la luz en el edificio", "¿qué licenciaturas hay?",
+                                   "¿puedo pagar la colegiatura con tarjeta?"])
+def test_pagos_de_la_upq_no_son_tramite_ajeno(texto):
+    assert g.validar_entrada(texto)[0]
