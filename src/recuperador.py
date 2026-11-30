@@ -123,7 +123,7 @@ def _carreras_pedidas(texto: str) -> set[str]:
 def _filtrar_por_alias(texto: str, indices):
     """Si la pregunta nombra una carrera, deja solo los fragmentos de esa carrera.
 
-    Devuelve (índices, exacto); exacto es True si ya quedó un cuatrimestre concreto o las estadías.
+    Devuelve (índices, exacto); exacto es True si ya quedó un cuatrimestre concreto, las estadías o el resumen de una pregunta de materias.
     """
     palabras = _carreras_pedidas(texto)
     if not palabras:
@@ -142,11 +142,10 @@ def _filtrar_por_alias(texto: str, indices):
         del_cuatri = [i for i in filtrados if _es_del_cuatrimestre(_df.at[i, "titulo"], n)]
         if del_cuatri:
             return del_cuatri, True
-    # Una pregunta general ("de qué trata IMA") va al resumen, no a un cuatrimestre ni a las estadías.
-    if not PIDE_DETALLE.search(limpiar_texto(texto)):
-        resumenes = [i for i in filtrados if not PIDE_DETALLE.search(limpiar_texto(_df.at[i, "titulo"]))]
-        filtrados = resumenes or filtrados
-    return filtrados, False
+    # Sin cuatrimestre ni estadías concretos, ya sea una pregunta general ("de qué trata IMA") o de materias
+    # ("materias de meca", "qué materias lleva IDIA"), va al resumen y mapa curricular de la carrera.
+    resumenes = [i for i in filtrados if not PIDE_DETALLE.search(limpiar_texto(_df.at[i, "titulo"]))]
+    return (resumenes or filtrados), bool(resumenes) and bool(PIDE_DETALLE.search(limpiar_texto(texto)))
 
 
 def _filtrar_por_ruta(texto: str, indices):

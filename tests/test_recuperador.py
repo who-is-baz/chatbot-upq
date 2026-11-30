@@ -267,3 +267,28 @@ def test_rutas_se_encuentran_por_numero(texto, esperado):
 ])
 def test_nombres_de_carrera_y_estadias(texto, intencion, esperado):
     assert buscar(texto, intencion)[0].id == esperado
+
+
+# ---------------------------------------------------------------- materias sin cuatrimestre y credencial
+
+@pytest.mark.parametrize("pregunta, esperado", [
+    ("materias de meca", "F011"),                    # sigla
+    ("qué materias lleva IDIA", "F010"),             # sigla
+    ("cuántas materias lleva ITIID", "F009"),        # sigla
+    ("qué asignaturas tiene manufactura", "F013"),   # nombre
+    ("materias de mecatrónica", "F011"),             # nombre
+])
+def test_materias_sin_cuatrimestre_dan_el_resumen_de_la_carrera(pregunta, esperado):
+    assert buscar(pregunta, "oferta_educativa")[0].id == esperado
+
+
+def test_materias_con_cuatrimestre_dan_ese_cuatrimestre():
+    assert buscar("materias de 3er cuatri de meca", "oferta_educativa")[0].id == "F036"
+
+
+def test_estadias_de_una_carrera_dan_sus_estadias():
+    assert buscar("estadías de meca", "oferta_educativa")[0].id == "F042"
+
+
+def test_precio_de_la_credencial_da_f132():
+    assert buscar("cuánto cuesta la credencial", "costos_pagos")[0].id == "F132"
