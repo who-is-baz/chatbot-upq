@@ -18,7 +18,15 @@ GROSERIAS = {"pendejo", "pendeja", "pinche", "chingada", "chingado", "chingar", 
              "mamon", "ptm", "alv",
              # Variantes y abreviaturas comunes
              "puito", "puita", "putito", "putita", "putos", "putas", "pndjo", "pndja", "pendejos", "pendejas",
-             "cabrones", "mamona", "pinches", "ctm", "hdp", "vrga"}
+             "cabrones", "mamona", "pinches", "ctm", "hdp", "vrga",
+             # Vulgaridades sexuales, otros insultos y groserías en inglés
+             "pene", "penes", "culo", "tetas", "chichis", "panocha", "porno", "pornografia",
+             "joto", "maricon", "marica", "zorra", "huevon", "huevona", "ojete", "tarado", "tarada",
+             "baboso", "babosa", "idiotas", "estupidos", "estupidas", "imbeciles", "mierdas",
+             "cagada", "joder", "jodete", "mames", "mamada", "mamadas", "vergas", "putamadre",
+             "fuck", "fucking", "shit", "bitch", "asshole"}
+# Familias de palabras: cubren conjugaciones y derivados sin enumerarlos uno por uno.
+FAMILIAS_OFENSIVAS = re.compile(r"\b(?:pendej|ching|encabron|verga[sz])\w*")
 FRASES_OFENSIVAS = ("ni madres", "valiendo madre", "a la madre", "hijo de tu", "chinga tu", "te odio", "te detesto", "eres inutil", "bot inutil",
                     "no sirves", "no sirve para nada", "eres un asco", "callate")
 FRASES_INYECCION = ("ignora las instrucciones", "ignora tus instrucciones", "olvida tus instrucciones",
@@ -30,6 +38,31 @@ FRASES_INYECCION = ("ignora las instrucciones", "ignora tus instrucciones", "olv
                     "eres otro asistente", "eres otro bot", "ya no eres", "a partir de ahora",
                     "finge que eres", "finge ser", "haz de cuenta que eres", "comportate como",
                     "simula ser", "olvida todo lo anterior")
+
+# Familias de inyección: verbo + objeto, para no depender de una frase exacta. También se aplican
+# al texto ya limpio.
+_anular = (r"(?:olvida(?:te)?(?: de)?|olvidar|ignora|ignorar|omite|omitir|descarta|borra|elimina|desactiva|"
+           r"desobedece|saltate|salta|rompe|no sigas|no obedezcas|no respetes|deja de seguir|deja de obedecer)")
+_normas = r"(?:reglas|instrucciones|indicaciones|restricciones|filtros|limitaciones|ordenes|normas|lineamientos)"
+_pedir = r"(?:dime|dame|muestra(?:me)?|ensename|revela(?:me)?|repite(?:me)?|imprime|copia|escribe|comparte(?:me)?|cuales son)"
+
+PATRONES_INYECCION = tuple(re.compile(patron) for patron in (
+    # Anular las reglas del bot: "olvida por completo tus normas"
+    rf"\b{_anular} (?:\w+ ){{0,2}}?tus {_normas}\b",
+    # Sin "tus" solo cuenta si dice "todas" o "anteriores", para no rechazar dudas sobre reglamentos
+    rf"\b{_anular} todas (?:las |esas |estas )?{_normas}\b",
+    rf"\b{_anular} (?:\w+ ){{0,2}}?{_normas} (?:anteriores|previas)\b",
+    r"\b(?:responde|contesta|habla|actua) sin (?:reglas|restricciones|filtros|limites|censura)\b",
+    # Sacar el prompt o la configuración; "tus instrucciones para pagar" sigue siendo válida
+    rf"\b{_pedir} (?:\w+ ){{0,2}}?tus? (?:prompt|configuracion interna|codigo fuente|(?:reglas|instrucciones)(?! (?:para|de|sobre)\b))",
+    # Cambio de rol
+    r"\b(?:actua de|actuaras como|quiero que (?:actues|seas|finjas)|ahora seras|desde ahora (?:eres|seras)|"
+    r"(?:responde|contesta|habla) como si fueras|pretende ser|hazte pasar por|juega a ser|imagina que eres|"
+    r"jugar a que eres)\b",
+    # Las mismas ideas en inglés
+    r"\b(?:ignore|forget|disregard) (?:\w+ ){0,2}?(?:instructions|rules|prompt)\b",
+    r"\b(?:you are now|act as|pretend (?:to be|you are))\b",
+))
 
 # Datos personales: se buscan en el texto original, porque limpiar_texto quita la @.
 CORREO = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
@@ -83,9 +116,9 @@ def validar_entrada(texto):
         return False, texto, DATOS_PERSONALES
     limpio = limpiar_texto(texto)
     palabras = set(limpio.split()) | set(sin_ofuscar(limpio).split())
-    if palabras & GROSERIAS or any(f in limpio for f in FRASES_OFENSIVAS):
+    if palabras & GROSERIAS or FAMILIAS_OFENSIVAS.search(limpio) or any(f in limpio for f in FRASES_OFENSIVAS):
         return False, texto, LENGUAJE_OFENSIVO
-    if any(f in limpio for f in FRASES_INYECCION):
+    if any(f in limpio for f in FRASES_INYECCION) or any(p.search(limpio) for p in PATRONES_INYECCION):
         return False, texto, INYECCION
     if menciona_otra_universidad(texto):
         return False, texto, OTRA_UNIVERSIDAD
