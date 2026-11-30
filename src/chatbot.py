@@ -39,6 +39,9 @@ class ChatbotUPQ:
         # Una sola respuesta por intención: se toma la primera que aparezca.
         cortas = corpus.drop_duplicates("intencion").set_index("intencion")
         self.respuestas = cortas[["respuesta", "fuente"]].to_dict("index")
+        # Palabras que aparecen en el corpus: la memoria corta solo se usa si la pregunta tiene al menos una
+        # (así "asdfgh" o "aaaa…" no se contestan con el tema anterior).
+        self.vocabulario = {p for texto in corpus["texto"] for p in limpiar_texto(texto).split()}
         self.cache = Cache(capacidad=128)
         # El fallback puede ser un texto o una lista de variantes (se elige una sin repetir la anterior).
         fallback = self.config["fallback"]
@@ -160,6 +163,7 @@ class ChatbotUPQ:
         return (contexto is not None and contexto not in INTENCIONES_SOCIALES
                 and confianza < self.umbral_alto
                 and len(clave.split()) <= MAX_PALABRAS_SEGUIMIENTO
+                and any(p in self.vocabulario for p in clave.split())
                 and contexto in dict(top3))
 
     def _mensaje_fallback(self) -> str:

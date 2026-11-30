@@ -205,3 +205,10 @@ def test_el_sonido_de_la_mascota_no_llega_a_las_respuestas(bot):
     for texto in ["hola", "hay becas", "capital de francia", "cuando son las vacaciones"]:
         respuesta = bot.responder(texto)["respuesta"]
         assert not any(s in respuesta for s in sonidos)
+
+
+@pytest.mark.parametrize("texto", ["asdfgh", "a" * 120])
+def test_texto_sin_palabras_conocidas_no_usa_el_contexto(bot, texto):
+    """Una pregunta sin ninguna palabra del corpus no se contesta con el tema anterior (memoria corta)."""
+    r = bot.responder(texto, contexto="biblioteca_actividades")
+    assert not r["contexto_usado"] and r["nivel"] != "respuesta"
