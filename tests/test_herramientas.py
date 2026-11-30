@@ -283,3 +283,12 @@ def test_que_es_la_upq_devuelve_f131(texto):
 ])
 def test_f131_no_quita_historia_mision_mascotas_ni_directorio(texto, esperado):
     assert buscar(texto, "contacto_horarios")[0].id == esperado
+
+
+@pytest.mark.parametrize("texto", [
+    "cuanto cuesta el kardex",
+    "precio de la constancia de estudios",
+    "cuanto vale el historial academico",
+])
+def test_costo_de_documentos_de_estudio_devuelve_f134(texto):
+    assert buscar(texto, "costos_pagos")[0].id == "F134"

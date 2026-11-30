@@ -56,7 +56,7 @@ Los escaneados (preguntas frecuentes, servicio social, credencial, pagos, estaci
 ## 4. Pendientes (no hay fuente en el ZIP)
 
 - Convocatoria de **admisión 2027** (licenciatura).
-- **Catálogo de ingresos 2026** (está en *La Sombra de Arteaga* del 14 nov 2025, No. 91; no se pudo descargar). Faltan el costo de constancias, kárdex y recursamiento; otros precios se tomaron del SII (sección 8).
+- **Catálogo de ingresos 2026** (está en *La Sombra de Arteaga* del 14 nov 2025, No. 91; no se pudo descargar). Falta el costo de recursamiento; otros precios se tomaron del SII (sección 8).
 - **Horarios** de biblioteca y de Servicios Estudiantiles.
 - **Psicología, enfermería o servicio médico, papelería**: no aparecen en ningún documento. Orientación Educativa (ext. 365) existe, pero no hay descripción de sus servicios.
 - Que **el deporte sea obligatorio** en los primeros cuatrimestres: no aparece en planes ni reglamento. Solo se confirma que hay actividades co-curriculares por la tarde el primer año.
@@ -78,4 +78,5 @@ Se alinearon con el README: `ingles_idiomas`, `movilidad_intercambio` y `bibliot
 
 ## 8. Precios tomados del SII
 
-- **F132 y F133** (`costos_pagos`): SII (sistemaintegral.upq.edu.mx), ventana "Solicitar Referencia Bancaria", capturas del 29-nov-2026. Se omitieron los servicios de pruebas de laboratorio. La lista no incluye constancia de estudios ni kárdex.
+- **F132 y F133** (`costos_pagos`): SII (sistemaintegral.upq.edu.mx), ventana "Solicitar Referencia Bancaria", capturas del 29-nov-2026. Se omitieron los servicios de pruebas de laboratorio. Esa lista no incluye constancia de estudios ni kárdex.
+- **F134** (`costos_pagos`): SII, ventana "Solicitar Referencia Bancaria" de kárdex y constancia de estudios, captura del 29-nov-2026.
