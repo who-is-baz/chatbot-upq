@@ -81,9 +81,6 @@ def cargar_bot() -> ChatbotUPQ:
 
 bot = cargar_bot()
 
-
-
-
 estado = st.session_state
 estado.setdefault("mensajes", [])     # [{"rol", "texto", "resultado"}]
 estado.setdefault("pendiente", None)  # pregunta o intención por responder en este ciclo
@@ -113,11 +110,6 @@ with st.sidebar:
     escala = {"A−": 90, "A": 100, "A+": 118}.get(tamano or "A", 100)
     st.markdown(f"<style>html {{ font-size: {escala}%; }}</style>", unsafe_allow_html=True)
     st.toggle("Modo oscuro", key="modo_oscuro")
-    modo_tecnico = st.toggle("Modo técnico", help="Muestra intención, confianza, top-3, origen y latencia.")
-    if modo_tecnico:
-        m = bot.cache.metricas()
-        st.caption(f"Caché: {m['aciertos']} aciertos de {m['aciertos'] + m['fallos']} consultas "
-                   f"({m['tasa_aciertos']:.0%}) · {m['tamano']}/{m['capacidad']} guardadas")
     st.subheader("Preguntas sugeridas")
     if st.button("🔄 Otras preguntas", key="otras_preguntas", help="Muestra otras 5 preguntas sin repetir"):
         estado.sugeridas, estado.sugeridas_vistas = siguiente_tanda(
@@ -134,7 +126,6 @@ with st.sidebar:
         st.markdown(contacto_upq(), unsafe_allow_html=True)
 
 
-# Avatares: la mascota elegida para el asistente y un ícono simple para el usuario.
 mascota = bot.config["mascotas"][estado.mascota]
 AVATARES = {"assistant": str(RAIZ / mascota["avatar"]), "user": ":material/person:"}
 
@@ -164,28 +155,6 @@ def html_fuente(fuente: str, vigencia: str = "") -> str:
     return f'<div class="upq-fuente"><strong>Fuente oficial:</strong> {enlaces}{extra}</div>'
 
 
-def mostrar_tecnico(r: dict) -> None:
-    """Expander del modo técnico: confianza, origen, latencia, top-3 y detalles de la respuesta."""
-    with st.expander("Detalle técnico"):
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Confianza", f"{r['confianza']:.2f}")
-        c2.metric("Origen", r["origen"])
-        c3.metric("Latencia", f"{r['latencia_ms']} ms")
-        st.write(f"**Intención:** `{r['intencion']}` · **Nivel:** `{r['nivel']}` · "
-                 f"**Umbrales:** alto {bot.umbral_alto}, bajo {bot.umbral_bajo}")
-        if r["top3"]:
-            st.write("**Top-3:** " + " · ".join(f"`{i}` {p:.2f}" for i, p in r["top3"]))
-        if r["fragmento"]:
-            f = r["fragmento"]
-            st.write(f"**Fragmento:** {f['id']} — {f['titulo']} (similitud {f['similitud']:.2f})")
-        if r.get("herramienta"):
-            st.write(f"**Herramienta:** `{r['herramienta']}`")
-        if r.get("contexto_usado"):
-            st.write("**Memoria corta:** se respondió con el tema de la pregunta anterior.")
-        if r.get("motivo"):
-            st.write(f"**Motivo del guardrail:** `{r['motivo']}`")
-
-
 @st.dialog("Imagen oficial", width="large")
 def ver_imagen(ruta: str, titulo: str) -> None:
     """Muestra la imagen de una respuesta completa, en un diálogo encima del chat."""
@@ -210,9 +179,6 @@ def mostrar_respuesta(idx: int, msg: dict) -> None:
         for col, intencion in zip(columnas, r["sugerencias"]):
             if col.button(bot.etiqueta(intencion), key=f"aclara_{idx}_{intencion}"):
                 estado.pendiente = {"intencion": intencion, "texto": msg.get("pregunta", "")}
-
-    if modo_tecnico:
-        mostrar_tecnico(r)
 
 
 logo_b64 = base64.b64encode(LOGO.read_bytes()).decode()

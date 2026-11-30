@@ -27,8 +27,9 @@ MAX_PALABRAS_SEGUIMIENTO = 5  # memoria corta: solo preguntas de seguimiento cor
 
 
 class ChatbotUPQ:
+    """Carga el modelo, los umbrales y los mensajes una sola vez y contesta cada pregunta con responder()."""
+
     def __init__(self, raiz: Path = RAIZ, ruta_registro: Path | None = None):
-        # Archivo donde se registran las consultas y los votos (sin datos personales).
         self.ruta_registro = ruta_registro or registro.RUTA_REGISTRO
         umbrales = json.loads((raiz / "models" / "config.json").read_text(encoding="utf-8"))
         self.umbral_alto = float(umbrales["umbral_alto"])
@@ -111,13 +112,6 @@ class ChatbotUPQ:
         resultado = self._contestar(texto, intencion)
         resultado.update(intencion=intencion, confianza=1.0, top3=[(intencion, 1.0)])
         return self._cerrar(resultado, inicio, texto)
-
-    def registrar_voto(self, texto: str, resultado: dict, util: bool) -> bool:
-        """Registra el 👍 (util=True) o 👎 (util=False) de una respuesta. Alimenta el reentrenamiento."""
-        return registro.registrar({
-            "texto": texto, "intencion": resultado.get("intencion"), "confianza": resultado.get("confianza"),
-            "origen": resultado.get("origen"), "util": util,
-        }, self.ruta_registro)
 
     def etiqueta(self, intencion: str) -> str:
         """Nombre legible de una intención para la interfaz ("becas" -> "Becas")."""

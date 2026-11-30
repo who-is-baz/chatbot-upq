@@ -1,7 +1,6 @@
 """Exporta a CSV las consultas registradas que conviene revisar a mano.
 
-Toma logs/consultas.jsonl (lo escribe la app; nunca se sube al repo) y separa tres casos:
-  voto_negativo  el usuario marcó 👎 la respuesta
+Toma logs/consultas.jsonl (lo escribe la app; nunca se sube al repo) y separa dos casos:
   aclaracion     el bot no estuvo seguro y preguntó "¿Quisiste decir…?"
   fallback       el bot no entendió y dio los datos de contacto
 Cada fila lleva la intención que predijo el modelo y su confianza, para decidir qué variantes faltan en el corpus.
@@ -44,10 +43,8 @@ def leer_registro(ruta: Path) -> list[dict]:
 
 def motivo_revision(evento: dict, umbral_bajo: float) -> str | None:
     """Decide si una línea del registro hay que revisarla y por qué. None = no se revisa."""
-    if evento.get("util") is False:
-        return "voto_negativo"
-    if "util" in evento or evento.get("origen") != "fallback":
-        return None  # 👍, respuestas normales, caché y guardrails
+    if evento.get("origen") != "fallback":
+        return None  # respuestas normales, caché y guardrails
     nivel = evento.get("nivel")
     if nivel in ("aclaracion", "fallback"):
         return nivel
@@ -70,14 +67,14 @@ def revisar(eventos: list[dict], umbral_bajo: float) -> pd.DataFrame:
     df = (df.groupby(["motivo_revision", "texto"], as_index=False, dropna=False)
             .agg(intencion=("intencion", "last"), confianza=("confianza", "last"), origen=("origen", "last"),
                  veces=("texto", "size"), ultima_fecha=("fecha", "max")))
-    orden = {"voto_negativo": 0, "fallback": 1, "aclaracion": 2}
+    orden = {"fallback": 0, "aclaracion": 1}
     df = df.sort_values(["motivo_revision", "confianza"], key=lambda c: c.map(orden) if c.name == "motivo_revision" else c)
     return df[COLUMNAS].reset_index(drop=True)
 
 
 def main(argv=None) -> int:
     """Lee el registro, exporta a CSV las consultas por revisar y regresa 0 si todo salió bien."""
-    parser = argparse.ArgumentParser(description="Exporta las consultas con 👎, fallback y '¿Quisiste decir…?'.")
+    parser = argparse.ArgumentParser(description="Exporta las consultas que cayeron en fallback o en '¿Quisiste decir…?'.")
     parser.add_argument("--registro", type=Path, default=REGISTRO, help="ruta del consultas.jsonl")
     parser.add_argument("--salida", type=Path, default=SALIDA, help="ruta del CSV de salida")
     args = parser.parse_args(argv)
@@ -93,7 +90,7 @@ def main(argv=None) -> int:
 
     print(f"Leídas {len(eventos)} líneas de {args.registro}")
     conteo = df.groupby("motivo_revision")["veces"].agg(["size", "sum"]) if len(df) else None
-    for motivo in ("voto_negativo", "fallback", "aclaracion"):
+    for motivo in ("fallback", "aclaracion"):
         n, total = (conteo.loc[motivo] if conteo is not None and motivo in conteo.index else (0, 0))
         print(f"  {motivo:14} {n} consultas distintas ({total} en total)")
     print(f"CSV guardado en {args.salida}")

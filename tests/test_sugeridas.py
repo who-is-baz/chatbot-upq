@@ -3,7 +3,10 @@ import json
 import random
 from pathlib import Path
 
-from src.sugeridas import siguiente_tanda
+from src.chatbot import ChatbotUPQ
+from src.preprocesamiento import limpiar_texto
+from src.sugeridas import (agrupar_por_intencion, preguntas_ya_hechas, siguiente_tanda,
+                           sugerencia_relacionada)
 
 TODAS = [f"p{i}" for i in range(20)]
 
@@ -50,8 +53,7 @@ def test_ciclo_nuevo_no_repite_la_tanda_anterior():
         assert not set(nueva) & set(tanda)
 
 
-# ---------------------------------------------------------------- sugerencia relacionada (placeholder)
-from src.sugeridas import sugerencia_relacionada  # noqa: E402
+# ---------------------------------------------------------------- sugerencia relacionada
 
 POR_INTENCION = {"becas": ["¿Qué tipos de becas hay?"], "costos_pagos": ["¿Cuánto cuesta la reinscripción?"],
                  "titulacion": ["¿Cuánto cuesta titularme?"]}
@@ -76,20 +78,16 @@ def test_sin_relacionadas_toma_cualquiera_nueva_y_none_al_final():
 
 
 def test_agrupar_por_intencion():
-    from src.sugeridas import agrupar_por_intencion
     grupos = agrupar_por_intencion(["becas?", "costo beca", "hola"], lambda p: "saludo" if "hola" in p else "becas")
     assert grupos == {"becas": ["becas?", "costo beca"], "saludo": ["hola"]}
 
 
 def test_preguntas_ya_hechas_compara_texto_normalizado():
-    from src.preprocesamiento import limpiar_texto
-    from src.sugeridas import preguntas_ya_hechas
     todas = ["¿Qué becas hay?", "¿Dónde está la UPQ?"]
     assert preguntas_ya_hechas(todas, ["que becas hay"], limpiar_texto) == {"¿Qué becas hay?"}
 
 
 def test_bot_no_sugiere_lo_que_ya_se_pregunto():
-    from src.chatbot import ChatbotUPQ
     bot = ChatbotUPQ()
     todas = bot.config["preguntas_sugeridas"]
     r = bot.responder(todas[0])
