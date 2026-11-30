@@ -25,7 +25,7 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 | Preguntas ajenas rechazadas (calibración) | **78 %** de las que llegan al modelo; **0 %** respondidas directo |
 | Prueba adversarial (41 preguntas, no usadas para entrenar) | respuestas directas **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
 | Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **74 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
-| Pruebas automáticas | **267** pruebas con pytest (`python -m pytest`) |
+| Pruebas automáticas | **285** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
@@ -78,8 +78,8 @@ toda la lógica vive en `src/`.
   no se suben al repo (`docs/fuentes/` está en `.gitignore`). Los costos se expresan en UMA y en pesos con la UMA 2026.
 - **Fragmentos:** `data/fragmentos/fragmentos_upq.csv` tiene 140 fragmentos oficiales de 15 intenciones (108 con imagen)
   que el recuperador busca dentro de la intención predicha. Si la pregunta nombra una carrera, por sigla ("IMA") o por
-  nombre ("manufactura"), solo compiten los fragmentos de esa carrera y se elige el tipo pedido: resumen, materias de
-  un cuatrimestre o estadías. Las estadías sin carrera van a la explicación general.
+  nombre ("manufactura"), solo compiten los fragmentos de esa carrera y se elige el tipo pedido: resumen y mapa curricular (también
+  para "materias de IDIA" sin cuatrimestre), materias de un cuatrimestre o estadías. Las estadías sin carrera van a la explicación general.
 
 ### Preprocesamiento y vectorización
 - `limpiar_texto` (`src/preprocesamiento.py`): minúsculas, sin acentos (normalización NFD), sin signos y sin espacios de sobra.
@@ -125,8 +125,9 @@ corpus".
 ### Guardrails (`src/guardrails.py`)
 Reglas fijas antes del modelo, porque estos casos son patrones exactos que no necesitan entrenamiento: entrada vacía o
 de más de 300 caracteres, datos personales (correo, teléfono, CURP, tarjeta), lenguaje ofensivo, intentos de
-manipulación ("ignora tus instrucciones", "actúa como…") menciones de otras universidades o de educación básica,
-y pagos o trámites ajenos a la UPQ (luz, agua, gas, predial, tenencia, licencia de manejo), que el clasificador
+manipulación ("ignora tus instrucciones", "actúa como…"), menciones de otras universidades o de educación básica,
+pagos o trámites ajenos a la UPQ (luz, agua, gas, predial, tenencia, licencia de manejo) y mensajes claramente en otro
+idioma (inglés, francés, alemán o portugués; se pide reformular en español), que el clasificador
 confundiría con preguntas válidas. A la salida, se rechaza cualquier respuesta vacía o marcada
 como no verificada (`[PENDIENTE]`).
 
@@ -218,6 +219,11 @@ las consultas reales de usuarios.
   preguntas suelen ir al fallback.
 - **Reglas finitas:** los guardrails se basan en listas de palabras y patrones; una grosería o una institución que no
   esté en la lista pasa al modelo.
+- **Detección de idioma por palabras:** el guardrail de idioma cuenta palabras funcionales de inglés, francés, alemán y
+  portugués; una pregunta en otro idioma con una sola palabra reconocible, o que mezcle palabras funcionales del
+  español, pasa al modelo.
+- **Sin seguimiento de carrera:** "y cuántas materias tiene" después de hablar de una carrera no recuerda la carrera;
+  hay que nombrarla en cada pregunta.
 - **Datos con vigencia:** algunas respuestas dependen de convocatorias o calendarios con fecha; hay que actualizarlas
   cuando la UPQ publique nuevas versiones (`docs/INVENTARIO_FUENTES.md` indica la vigencia de cada fuente).
 - **Sin retroalimentación del usuario:** la interfaz no pide calificar respuestas; los fallbacks y aclaraciones
@@ -383,7 +389,7 @@ una dueña de sus archivos:
 
 | Lista | Responsable | Qué hizo |
 |---|---|---|
-| A · Modelo y corpus | Yael | Reforzó las intenciones débiles y los huecos encontrados por usuarios (corpus de 390 a 627 frases), separación 80/20 y documentación paso a paso del notebook, reentrenamiento del modelo |
+| A · Modelo y corpus | Yael | Reforzó las intenciones débiles y los huecos encontrados por usuarios (corpus de 390 a 627 frases), separación 80/20 y documentación paso a paso del notebook, reentrenamiento del modelo; prueba con 67 consultas del registro, corrección de las preguntas de materias sin cuatrimestre y guardrail de otro idioma |
 | B · Respuestas y datos oficiales | André | Guardrails contra más variantes de inyección, cambio de rol y groserías; alias de carreras y filtro por sigla y cuatrimestre en el recuperador; fragmentos nuevos (qué es el SII, qué significa NC, países y universidades de movilidad, información general de la UPQ, idiomas en el directorio de Lengua Extranjera); mensajes de fallback, aclaración y guardrail con un siguiente paso; vigencias aclaradas; precios oficiales del SII y las 6 rutas de transporte |
 | C · Interfaz, integración y entrega | Isabella | `app.py` solo con interfaz (la lógica de sugerencias pasó a `src/`), script `revisar_registro.py`, pulido del chat (mensajes vacíos, textos largos, botones cortados, memoria corta con texto sin sentido), instalación verificada en Windows y Linux, README final y guion de la defensa |
 | Cierre · Integración final | Baz | Recuperador que reconoce carreras por nombre ("plan de manufactura") y separa las estadías generales de las de cada carrera; foco en la barra y quitar los votos y el modo técnico; `st.iframe` en lugar de `components.html`; recalibración de umbrales con el corpus final; notebook re-ejecutado; docstrings faltantes; guardrail de pagos y trámites ajenos (luz, agua, predial, tenencia); limpieza final (código sin uso, pruebas reacomodadas, imágenes sin usar y capturas nuevas) |
