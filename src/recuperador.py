@@ -32,6 +32,17 @@ ALIAS_CARRERAS = {
 # La pregunta (o el título) habla de materias, cuatrimestres o estadías, no del resumen de la carrera.
 PIDE_DETALLE = re.compile(r"materia|asignatura|cuatri|estadia")
 
+# Lugares (ya sin acentos) por donde pasa alguna ruta de transporte. "bernardo quintana" y "rosario" solos
+# no cuentan porque también describen dónde está la UPQ.
+LUGARES_DE_RUTA = re.compile(
+    r"\b(?:de la luz|cerrito|satelite|febrero|escobedo|lira|fandila|galera|constituyentes|tejeda|olvera|candiles|"
+    r"prol\w* bernardo quintana|plaza del sol|sendero|pie de la cuesta|pedregal|uteq|penuelas|arcos|"
+    r"(?:boulevard|blvd) de las americas|libramiento|gomez morin)\b"
+)
+
+# "ruta 3", "ruta número 3", "ruta3": el número es muy corto para que el TF-IDF lo distinga.
+_RUTA_PEDIDA = re.compile(r"\brutas? ?(?:numero |num |no )?([1-6])\b")
+
 # Ordinales en palabras (ya sin acentos) y en cifras: "tercero", "3er", "3ro", "cuatri 3".
 _ORDINALES = {
     "primer": 1, "primero": 1, "segundo": 2, "tercer": 3, "tercero": 3, "cuarto": 4, "quinto": 5,
@@ -114,14 +125,35 @@ def _filtrar_por_alias(texto: str, indices):
     return filtrados, False
 
 
+def _filtrar_por_ruta(texto: str, indices):
+    """Los fragmentos de una ruta solo compiten si la pregunta nombra un lugar por donde pasa.
+
+    Sin ese lugar la pregunta es general ("cuánto cuesta el camión") y no debe responderse con una ruta.
+    Devuelve (índices, exacto); exacto es True si ya quedaron solo rutas.
+    """
+    rutas = [i for i in indices if _df.at[i, "titulo"].startswith("Ruta ")]
+    if not rutas:
+        return indices, False
+    limpio = limpiar_texto(texto)
+    numero = _RUTA_PEDIDA.search(limpio)
+    if numero:
+        pedida = [i for i in rutas if _df.at[i, "titulo"].startswith(f"Ruta {numero.group(1)} ")]
+        if pedida:
+            return pedida, True
+    if LUGARES_DE_RUTA.search(limpio):
+        return rutas, True
+    return [i for i in indices if i not in rutas], False
+
+
 def buscar(texto: str, intencion: str, k: int = 1, umbral: float = UMBRAL_SIMILITUD) -> list[Fragmento]:
     """Devuelve hasta k fragmentos de la intención con similitud >= umbral, del más parecido al menos."""
     indices = _df.index[_df["intencion"] == intencion]
     if len(indices) == 0:
         return []
     indices, exacto = _filtrar_por_alias(texto, indices)
-    if exacto:
-        umbral = 0.0  # carrera y cuatrimestre ya están claros: no hace falta que el texto se parezca
+    indices, ruta_clara = _filtrar_por_ruta(texto, indices)
+    if exacto or ruta_clara:
+        umbral = 0.0  # ya está claro qué se pide: no hace falta que el texto se parezca
     consulta = _vectorizador.transform([limpiar_texto(texto)])
     similitudes = cosine_similarity(consulta, _matriz[indices])[0]
     orden = similitudes.argsort()[::-1][:k]

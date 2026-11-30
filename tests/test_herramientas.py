@@ -301,3 +301,30 @@ def test_costo_de_documentos_de_estudio_devuelve_f134(texto):
 ])
 def test_costos_generales_devuelven_f085(texto):
     assert buscar(texto, "costos_pagos")[0].id == "F085"
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("que paradas tiene la ruta de pedro escobedo", "F136"),
+    ("el transporte pasa por candiles", "F137"),
+    ("paradas de pie de la cuesta", "F139"),
+])
+def test_rutas_se_encuentran_por_zona(texto, esperado):
+    assert buscar(texto, "ubicacion_transporte")[0].id == esperado
+
+
+@pytest.mark.parametrize("texto", [
+    "hay transporte escolar",
+    "cuales son las rutas",
+    "cuanto cuesta el transporte",
+])
+def test_preguntas_generales_de_transporte_devuelven_f119(texto):
+    assert buscar(texto, "ubicacion_transporte")[0].id == "F119"
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("ruta 1", "F135"),
+    ("paradas de la ruta 4", "F138"),
+    ("a que hora pasa la ruta numero 6", "F140"),
+])
+def test_rutas_se_encuentran_por_numero(texto, esperado):
+    assert buscar(texto, "ubicacion_transporte")[0].id == esperado

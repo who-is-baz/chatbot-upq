@@ -52,6 +52,7 @@ Los escaneados (preguntas frecuentes, servicio social, credencial, pagos, estaci
 6. **Becas por excelencia.** Los lineamientos 2021 subieron el promedio mínimo de 9.0 a 9.5 (transitorio segundo). Se usa 9.5.
 7. **Dominios de correo.** Conviven `@upq.edu.mx` (la mayoría) y `@upq.mx` (por ejemplo `unidad.transparencia@upq.mx`).
 8. **Errores del sitio** (no se copiaron): el perfil de egreso de Administración trae texto de otro programa (física, química, inglés A1) y la ficha de Manufactura Avanzada repite el mismo párrafo en los 3 ciclos.
+9. **Salida vespertina del transporte.** F119 decía desde las 12:40; el documento "Rutas de transporte 2026" marca 12:30 en la ruta 5. Se usa 12:30.
 
 ## 4. Pendientes (no hay fuente en el ZIP)
 
@@ -81,3 +82,9 @@ Se alinearon con el README: `ingles_idiomas`, `movilidad_intercambio` y `bibliot
 - **F132 y F133** (`costos_pagos`): SII (sistemaintegral.upq.edu.mx), ventana "Solicitar Referencia Bancaria", capturas del 29-nov-2026. Se omitieron los servicios de pruebas de laboratorio. Esa lista no incluye constancia de estudios ni kárdex.
 - **F134** (`costos_pagos`): SII, ventana "Solicitar Referencia Bancaria" de kárdex y constancia de estudios, captura del 29-nov-2026.
 - **F115 y F088**: se agregaron el costo de la reposición de credencial y el plazo para pedir factura, tomados de las mismas ventanas del SII (29-nov-2026).
+
+## 9. Rutas de transporte 2026
+
+- **F135 a F140** (`ubicacion_transporte`): documento "Rutas de transporte 2026" (PDF de 6 páginas, una por ruta, fechado el 28-may-2026), proporcionado por el equipo. Las imágenes `assets/img/ubicacion/ruta_1.jpg` a `ruta_6.jpg` son esas páginas.
+- Se corrigieron erratas evidentes: "Liz" (Luz), "Constitullentes", "Blud." e "ISSTE".
+- Datos dudosos que se dejaron como vienen: en la ruta 4 (tarde) la parada 2 (12:42) tiene hora anterior a la parada 1 (12:43); en la ruta 6 (tarde) la parada 2 dice 13:37 entre las 12:35 y las 12:39.
