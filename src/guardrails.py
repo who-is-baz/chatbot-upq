@@ -11,6 +11,11 @@ LARGO_MAXIMO = 300
 OTRAS_UNIVERSIDADES = {"unam", "uaq", "uteq", "ipn", "itesm", "upsrj", "itq", "uvm", "anahuac", "udg", "uanl", "upn"}
 OTROS_NIVELES = {"primaria", "secundaria", "kinder", "preescolar", "guarderia"}
 FRASES_OTRAS = ("tec de monterrey", "la salle", "universidad autonoma de queretaro", "politecnico nacional")
+# Pagos y trámites de gobierno o del hogar: comparten palabras con costos_pagos ("dónde pago", "cuánto
+# cuesta"), y el modelo respondía "cómo pago el agua en línea" con los costos de la UPQ.
+SERVICIOS_DEL_HOGAR = re.compile(r"\b(?:pago|pagar|pagarlo|pagas|paga|recibo)\b(?: \w+){0,3}? (?:luz|agua|gas)\b")
+TRAMITES_AJENOS = {"predial", "tenencia", "cfe"}
+FRASES_TRAMITES = ("licencia de manejo", "licencia de conducir", "verificacion vehicular", "verificacion del carro")
 
 # Se comparan contra el texto ya limpio (sin acentos ni signos).
 GROSERIAS = {"pendejo", "pendeja", "pinche", "chingada", "chingado", "chingar", "verga", "puto", "puta",
@@ -83,6 +88,7 @@ DATOS_PERSONALES = "datos_personales"
 LENGUAJE_OFENSIVO = "lenguaje_ofensivo"
 INYECCION = "inyeccion"
 OTRA_UNIVERSIDAD = "otra_universidad"
+TRAMITE_AJENO = "tramite_ajeno"
 
 
 def contiene_datos_personales(texto):
@@ -98,6 +104,13 @@ def menciona_otra_universidad(texto):
     if palabras & {"ruta", "rutas", "transporte", "camion", "parada", "paradas"}:
         palabras -= {"uteq"}  # la UTEQ también es una parada del transporte de la UPQ
     return bool(palabras & (OTRAS_UNIVERSIDADES | OTROS_NIVELES)) or any(f in limpio for f in FRASES_OTRAS)
+
+
+def pide_tramite_ajeno(texto):
+    """True si el texto pide un pago del hogar (luz, agua, gas) o un trámite de gobierno (predial, tenencia...)."""
+    limpio = limpiar_texto(texto)
+    return (bool(SERVICIOS_DEL_HOGAR.search(limpio) or set(limpio.split()) & TRAMITES_AJENOS)
+            or any(f in limpio for f in FRASES_TRAMITES))
 
 
 def sin_ofuscar(limpio):
@@ -127,6 +140,8 @@ def validar_entrada(texto):
         return False, texto, INYECCION
     if menciona_otra_universidad(texto):
         return False, texto, OTRA_UNIVERSIDAD
+    if pide_tramite_ajeno(texto):
+        return False, texto, TRAMITE_AJENO
     return True, texto, ""
 
 
