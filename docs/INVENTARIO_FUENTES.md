@@ -52,6 +52,7 @@ Los escaneados (preguntas frecuentes, servicio social, credencial, pagos, estaci
 6. **Becas por excelencia.** Los lineamientos 2021 subieron el promedio mínimo de 9.0 a 9.5 (transitorio segundo). Se usa 9.5.
 7. **Dominios de correo.** Conviven `@upq.edu.mx` (la mayoría) y `@upq.mx` (por ejemplo `unidad.transparencia@upq.mx`).
 8. **Errores del sitio** (no se copiaron): el perfil de egreso de Administración trae texto de otro programa (física, química, inglés A1) y la ficha de Manufactura Avanzada repite el mismo párrafo en los 3 ciclos.
+9. **Salida vespertina del transporte.** F119 decía desde las 12:40; el documento "Rutas de transporte 2026" marca 12:30 en la ruta 5. Se usa 12:30.
 
 ## 4. Pendientes (no hay fuente en el ZIP)
 
