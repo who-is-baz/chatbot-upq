@@ -165,6 +165,20 @@ duda, la opción correcta casi siempre está entre las tres que ofrece. La regla
 agregó después de observar que "vacaciones de la SEP en primaria" se respondía como `calendario_escolar`; antes de esa
 regla, la prueba adversarial tenía 1 pregunta ajena respondida directo.
 
+### Nota de honestidad sobre las cifras
+
+Las cifras de este README son reales, pero algunas son optimistas por cómo se obtuvieron:
+
+- **Validación cruzada:** las frases del corpus las escribió el mismo equipo, con un estilo parecido entre sí, así que
+  el F1 de la validación cruzada probablemente es más alto que con personas que no conocen el proyecto.
+- **Conjunto de estrés:** se usó para encontrar fallas y varias reglas de los guardrails se agregaron después de verlo;
+  sus resultados posteriores ya no son una medición independiente.
+- **Calibración del umbral:** las preguntas ajenas de `data/fuera_de_alcance.csv` sirvieron para elegir el umbral y
+  también para medir cuántas rechaza, así que ese porcentaje de rechazo es optimista.
+
+La evidencia más honesta son los conjuntos que nunca se usaron para entrenar ni para ajustar: la prueba adversarial y
+las consultas reales de usuarios.
+
 ## Limitaciones y trabajo futuro
 
 - **Preguntas ajenas que comparten vocabulario:** un clasificador de temas elige la intención más parecida, pero no
