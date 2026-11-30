@@ -207,6 +207,22 @@ La interfaz (`app.py`, Streamlit) sigue la identidad visual de [upq.mx](https://
 |---|---|
 | ![Respuesta](docs/capturas/interfaz_respuesta.png) | ![Celular](docs/capturas/interfaz_movil.png) |
 
+| Modo oscuro | Preguntas sugeridas | Respuesta con imagen oficial |
+|---|---|---|
+| ![Modo oscuro](docs/capturas/interfaz_oscuro.png) | ![Sugerencias](docs/capturas/interfaz_sugerencias.png) | ![Respuesta con imagen](docs/capturas/interfaz_imagen.png) |
+
+Detalles de uso que se probaron a mano (Windows, Chrome y celular):
+
+- **Tab** copia a la barra la pregunta sugerida que aparece en gris; después de cada respuesta se sugiere otra
+  relacionada que todavía no se ha hecho.
+- **"¿Quisiste decir…?"** muestra hasta 3 temas como botones (el nombre completo, sin cortarse) y al tocar uno
+  responde directo.
+- **Entradas raras:** un mensaje vacío o con solo espacios se ignora; un texto de miles de caracteres o sin espacios
+  se parte dentro de la burbuja; emojis, `<script>` o texto sin sentido caen en fallback, también después de una
+  pregunta (la memoria corta solo se usa si el texto tiene al menos una palabra del corpus).
+- Recargar la página empieza una conversación nueva; 15 preguntas seguidas no generan errores.
+- En el modo técnico, la latencia por respuesta va de 1 a 5 ms.
+
 ## Instalación y ejecución
 
 Verificado desde un clon limpio el 29 de noviembre en **Windows 11 (PowerShell, Python 3.14)** y en
