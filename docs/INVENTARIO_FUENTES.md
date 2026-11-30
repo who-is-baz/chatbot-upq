@@ -80,3 +80,4 @@ Se alinearon con el README: `ingles_idiomas`, `movilidad_intercambio` y `bibliot
 
 - **F132 y F133** (`costos_pagos`): SII (sistemaintegral.upq.edu.mx), ventana "Solicitar Referencia Bancaria", capturas del 29-nov-2026. Se omitieron los servicios de pruebas de laboratorio. Esa lista no incluye constancia de estudios ni kárdex.
 - **F134** (`costos_pagos`): SII, ventana "Solicitar Referencia Bancaria" de kárdex y constancia de estudios, captura del 29-nov-2026.
+- **F115 y F088**: se agregaron el costo de la reposición de credencial y el plazo para pedir factura, tomados de las mismas ventanas del SII (29-nov-2026).
