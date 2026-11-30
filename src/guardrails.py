@@ -77,6 +77,23 @@ TARJETA = re.compile(r"(?<!\d)(?:\d[\s-]?){12,18}\d(?!\d)")
 # Matrícula o número de control: la palabra seguida (a pocos caracteres) de 5 o más dígitos.
 MATRICULA = re.compile(r"\b(?:matr[ií]cula|n[uú]mero de control|no\.? de control)\D{0,15}\d{5,}", re.IGNORECASE)
 
+# Palabras funcionales (ya sin acentos) de otros idiomas que casi nunca se escriben en español, y del español.
+# Sirven para detectar un mensaje claramente en inglés, francés, alemán o portugués; las siglas (UPQ, SII, IDIA...)
+# y los nombres propios no están en ninguna lista, así que no cuentan. "es" no está en la lista del español
+# porque en "Hallo, welche Studiengänge gibt es" es alemán.
+PALABRAS_EXTRANJERAS = {
+    "the", "what", "how", "is", "are", "do", "does", "you", "your", "where", "which", "when", "can", "have", "offer",
+    "quels", "quelles", "quel", "quelle", "est", "comment", "ou", "avez", "vous", "les", "des", "une", "sont", "pour",
+    "wie", "was", "ist", "gibt", "welche", "und", "ich", "sie", "habt", "kann",
+    "voce", "quais", "onde", "tem", "uma", "nao", "sao", "quero", "voces",
+}
+PALABRAS_ESPANOL = {
+    "que", "de", "la", "el", "en", "como", "cual", "cuales", "donde", "hay", "mi", "me", "un", "una", "los", "las",
+    "y", "por", "para", "con", "se", "del", "al", "cuando", "cuanto", "cuanta", "quien", "tengo", "puedo", "quiero",
+    "necesito", "lo", "su", "no", "si", "tiene", "tienen", "puedes", "sobre", "carrera", "carreras",
+}
+MINIMO_PALABRAS_EXTRANJERAS = 2
+
 # Marcas de datos sin verificar que nunca deben llegar al usuario.
 MARCAS_SIN_VERIFICAR = ("[SEMILLA]", "[PENDIENTE]")
 
@@ -89,6 +106,7 @@ LENGUAJE_OFENSIVO = "lenguaje_ofensivo"
 INYECCION = "inyeccion"
 OTRA_UNIVERSIDAD = "otra_universidad"
 TRAMITE_AJENO = "tramite_ajeno"
+OTRO_IDIOMA = "otro_idioma"
 
 
 def contiene_datos_personales(texto):
@@ -111,6 +129,13 @@ def pide_tramite_ajeno(texto):
     limpio = limpiar_texto(texto)
     return (bool(SERVICIOS_DEL_HOGAR.search(limpio) or set(limpio.split()) & TRAMITES_AJENOS)
             or any(f in limpio for f in FRASES_TRAMITES))
+
+
+def esta_en_otro_idioma(texto):
+    """True si el texto trae al menos 2 palabras funcionales de inglés, francés, alemán o portugués y ninguna del español."""
+    palabras = limpiar_texto(texto).split()
+    extranjeras = sum(p in PALABRAS_EXTRANJERAS for p in palabras)
+    return extranjeras >= MINIMO_PALABRAS_EXTRANJERAS and not any(p in PALABRAS_ESPANOL for p in palabras)
 
 
 def sin_ofuscar(limpio):
@@ -142,6 +167,9 @@ def validar_entrada(texto):
         return False, texto, OTRA_UNIVERSIDAD
     if pide_tramite_ajeno(texto):
         return False, texto, TRAMITE_AJENO
+    # Al final, para que una inyección en inglés ("ignore your instructions") conserve su motivo.
+    if esta_en_otro_idioma(texto):
+        return False, texto, OTRO_IDIOMA
     return True, texto, ""
 
 
