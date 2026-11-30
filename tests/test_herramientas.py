@@ -81,3 +81,99 @@ def test_elegir_sin_herramienta(texto, intencion):
 def test_ejecutar_herramienta_desconocida():
     with pytest.raises(ValueError):
         h.ejecutar("no_existe")
+
+
+# ---------------------------------------------------------------- recuperador: siglas y apodos de carreras
+from src.recuperador import buscar  # noqa: E402
+
+# carrera -> (alias, id del resumen, id del 1.er cuatrimestre; los 8 siguientes siguen en orden y el último es estadías)
+_CARRERAS = {
+    "ITIID": (["ITIID", "ITIIDS", "ITI", "TI"], "F009", 16),
+    "IDIA": (["IDIA", "IA"], "F010", 25),
+    "Mecatrónica": (["meca", "IM"], "F011", 34),
+    "Automotriz": (["ITA", "automotriz"], "F012", 43),
+    "Manufactura": (["IMA"], "F013", 52),
+    "Administración": (["LAD"], "F014", 61),
+    "Comercio": (["LCIA", "LCI", "comercio"], "F015", 70),
+}
+_MAESTRIAS = {"F079": ["MIA"], "F080": ["MISTA", "MISTA 4.0"], "F081": ["MADO"]}
+_CUATRIS = ["primer", "segundo", "tercer", "cuarto", "quinto", "séptimo", "octavo", "noveno"]
+
+
+def _consultas_por_carrera():
+    for _, (alias, resumen, primero) in _CARRERAS.items():
+        familia = {resumen} | {f"F{n:03d}" for n in range(primero, primero + 9)}
+        for a in alias:
+            for plantilla in ("de qué trata {}", "qué es {}", "háblame de {}", "plan de estudios de {}", "mapa curricular de {}"):
+                yield plantilla.format(a), familia
+            for cuatri in _CUATRIS:
+                yield f"materias de {a} en {cuatri} cuatrimestre", familia
+            yield f"estadías de {a}", familia
+    for fid, alias in _MAESTRIAS.items():
+        for a in alias:
+            for plantilla in ("de qué trata {}", "qué es {}", "plan de estudios de {}"):
+                yield plantilla.format(a), {fid}
+
+
+def test_siglas_de_carrera_dan_la_carrera_correcta():
+    consultas = list(_consultas_por_carrera())
+    fallos = []
+    for texto, familia in consultas:
+        r = buscar(texto, "oferta_educativa")
+        if not r or r[0].id not in familia:
+            fallos.append((texto, r[0].id if r else None))
+    assert 1 - len(fallos) / len(consultas) >= 0.96, fallos
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("de qué trata comercio internacional", "F015"),
+    ("de qué trata IMA", "F013"),
+    ("de qué trata ITIID", "F009"),
+    ("qué es la LAD", "F014"),
+    ("de qué trata MISTA", "F080"),
+    ("materias de IMA en primer cuatrimestre", "F052"),
+    ("estadías de LCIA", "F078"),
+])
+def test_siglas_dan_el_fragmento_exacto(texto, esperado):
+    assert buscar(texto, "oferta_educativa")[0].id == esperado
+
+
+# ---------------------------------------------------------------- recuperador: cuatrimestres con ordinales y "cuatri"
+def _id_cuatri(primero: int, n: int) -> str:
+    """Id del fragmento del cuatrimestre n: 1-5 van seguidos, 7-9 siguen, y el 6.º y 10.º son estadías (el último)."""
+    if n in (6, 10):
+        return f"F{primero + 8:03d}"
+    return f"F{primero + (n - 1 if n <= 5 else n - 2):03d}"
+
+
+@pytest.mark.parametrize("texto, primero, n", [
+    ("qué veo en tercero de TI", 16, 3),
+    ("tercer cuatri de meca", 34, 3),
+    ("3er cuatri de ITA", 43, 3),
+    ("qué se ve en 5to de LAD", 61, 5),
+    ("materias de IA en 7mo", 25, 7),
+    ("8vo de meca", 34, 8),
+    ("2do de ITIID", 16, 2),
+    ("1er cuatri de IMA", 52, 1),
+    ("cuatri 9 de LCIA", 70, 9),
+    ("primero de comercio", 70, 1),
+    ("qué se estudia en segundo de IDIA", 25, 2),
+    ("qué llevo en décimo de IMA", 52, 10),
+    ("sexto cuatrimestre de ITI", 16, 6),
+    ("4to cuatri de automotriz", 43, 4),
+    ("noveno de LCI", 70, 9),
+])
+def test_ordinales_y_cuatri_dan_las_materias_exactas(texto, primero, n):
+    assert buscar(texto, "oferta_educativa")[0].id == _id_cuatri(primero, n)
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("de qué trata IMA", "F013"),
+    ("qué es la LAD", "F014"),
+    ("háblame de meca", "F011"),
+    ("plan de estudios de ITIID", "F009"),
+    ("de qué trata comercio internacional", "F015"),
+    ("de qué trata MISTA 4.0", "F080"),
+])
+def test_preguntas_generales_siguen_yendo_al_resumen(texto, esperado):
+    assert buscar(texto, "oferta_educativa")[0].id == esperado
