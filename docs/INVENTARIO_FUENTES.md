@@ -56,7 +56,7 @@ Los escaneados (preguntas frecuentes, servicio social, credencial, pagos, estaci
 ## 4. Pendientes (no hay fuente en el ZIP)
 
 - Convocatoria de **admisión 2027** (licenciatura).
-- **Catálogo de ingresos 2026** (está en *La Sombra de Arteaga* del 14 nov 2025, No. 91; no se pudo descargar). Faltan, por ejemplo, el costo de constancias, credencial y recursamiento.
+- **Catálogo de ingresos 2026** (está en *La Sombra de Arteaga* del 14 nov 2025, No. 91; no se pudo descargar). Faltan el costo de constancias, kárdex y recursamiento; otros precios se tomaron del SII (sección 8).
 - **Horarios** de biblioteca y de Servicios Estudiantiles.
 - **Psicología, enfermería o servicio médico, papelería**: no aparecen en ningún documento. Orientación Educativa (ext. 365) existe, pero no hay descripción de sus servicios.
 - Que **el deporte sea obligatorio** en los primeros cuatrimestres: no aparece en planes ni reglamento. Solo se confirma que hay actividades co-curriculares por la tarde el primer año.
@@ -75,3 +75,7 @@ Se alinearon con el README: `ingles_idiomas`, `movilidad_intercambio` y `bibliot
 
 - **F130** (`servicios_escolares`, "Qué es el SII y qué se hace ahí"): resumen sin datos nuevos. Sale de los ids **F004, F086, F087, F091, F096, F097, F099, F114, F115, F119, F108 y F109**. El nombre "Sistema Integral de Información" viene de F086, la dirección sistemaintegral.upq.edu.mx de F001/F006 y el SII de egresados de F108/F109. Usa la fuente oficial de esos fragmentos (https://www.upq.mx/ServiciosEstudiantiles#/ y sus documentos). No repite el procedimiento de contraseñas (F116) ni de constancias (F114), que siguen en sus fragmentos.
 - **F131** (`contacto_horarios`, "Qué es la UPQ"): resumen breve sin datos nuevos. Sale de los ids **F126** (decreto del 25 oct 2005, subsistema politécnico, acento automotriz, modelo aula-empresa y laboratorios), **F127** (misión y visión 2030) y **F128** (mascotas Polo y Poli y "Cardenales"). Cita las fuentes oficiales de esos fragmentos (upq.mx/Institucion/Historia, MarcoJuridico, Filosofia y Mascotas). Las respuestas de historia, misión, mascotas y directorio siguen en sus fragmentos.
+
+## 8. Precios tomados del SII
+
+- **F132 y F133** (`costos_pagos`): SII (sistemaintegral.upq.edu.mx), ventana "Solicitar Referencia Bancaria", capturas del 29-nov-2026. Se omitieron los servicios de pruebas de laboratorio. La lista no incluye constancia de estudios ni kárdex.
