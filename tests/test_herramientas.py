@@ -254,3 +254,32 @@ def test_paises_y_universidades_de_movilidad_devuelven_f113(texto):
 ])
 def test_tipos_y_becas_de_movilidad_siguen_en_f112(texto):
     assert buscar(texto, "movilidad_intercambio")[0].id == "F112"
+
+
+# ---------------------------------------------------------------- recuperador: qué es la UPQ (F131)
+@pytest.mark.parametrize("texto", [
+    "cuéntame de la UPQ",
+    "qué es la UPQ",
+    "háblame de la universidad",
+    "qué es la Universidad Politécnica de Querétaro",
+])
+def test_que_es_la_upq_devuelve_f131(texto):
+    assert buscar(texto, "contacto_horarios")[0].id == "F131"
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("historia de la UPQ", "F126"),
+    ("cuándo se creó la UPQ", "F126"),
+    ("misión y visión", "F127"),
+    ("cuál es la misión de la UPQ", "F127"),
+    ("visión de la UPQ", "F127"),
+    ("mascotas de la UPQ", "F128"),
+    ("quiénes son Polo y Poli", "F128"),
+    ("directorio de áreas", "F120"),
+    ("extensión de rectoría", "F120"),
+    ("teléfono de biblioteca", "F120"),
+    ("correos útiles", "F121"),
+    ("redes sociales de la UPQ", "F122"),
+])
+def test_f131_no_quita_historia_mision_mascotas_ni_directorio(texto, esperado):
+    assert buscar(texto, "contacto_horarios")[0].id == esperado
