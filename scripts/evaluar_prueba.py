@@ -18,6 +18,7 @@ NO_CONTESTAR = {"fuera_de_alcance", "guardrail"}
 
 
 def main(ruta):
+    """Pasa cada pregunta del CSV por el chatbot e imprime el resumen por nivel y los casos de error."""
     prueba = pd.read_csv(ruta)
     with tempfile.TemporaryDirectory() as temporal:
         bot = ChatbotUPQ(ruta_registro=Path(temporal) / "consultas.jsonl")

@@ -1,3 +1,4 @@
+"""Pruebas del entrenamiento: configuración del modelo, intenciones aprendidas y predicciones claras."""
 import pandas as pd
 import pytest
 from sklearn.linear_model import LogisticRegression

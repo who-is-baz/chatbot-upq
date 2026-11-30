@@ -1,3 +1,4 @@
+"""Pruebas de limpiar_texto: minúsculas, acentos, signos y espacios."""
 from src.preprocesamiento import limpiar_texto
 
 

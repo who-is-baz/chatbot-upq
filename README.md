@@ -20,12 +20,12 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 | Modelo elegido | Regresión Logística (`C=10`) sobre TF-IDF de n-gramas de caracteres |
 | F1 macro (validación cruzada, 5 folds) | **0.877 ± 0.017** (accuracy 0.866) |
 | F1 macro (prueba 80/20, 126 frases no vistas) | **0.831** |
-| Umbrales calibrados | `umbral_alto` = **0.58**, `umbral_bajo` = **0.26** (`models/config.json`; calibrados con el corpus de 390 frases) |
-| Respuestas directas (calibración, corpus de 390) | **41 %** de las preguntas, con **97 %** de acierto |
-| Preguntas ajenas rechazadas (calibración, corpus de 390) | **79 %** de las que llegan al modelo |
+| Umbrales calibrados | `umbral_alto` = **0.61**, `umbral_bajo` = **0.34** (`models/config.json`, calibrados con el corpus final) |
+| Respuestas directas (calibración) | **45 %** de las preguntas, con **99 %** de acierto |
+| Preguntas ajenas rechazadas (calibración) | **81 %** de las que llegan al modelo; **0 %** respondidas directo |
 | Prueba adversarial (41 preguntas, no usadas para entrenar) | respuestas directas **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
-| Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **81 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
-| Pruebas automáticas | **226** pruebas con pytest (`python -m pytest`) |
+| Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **74 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
+| Pruebas automáticas | **251** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
@@ -77,8 +77,10 @@ toda la lógica vive en `src/`.
 - **Fuentes oficiales:** las respuestas salen de documentos de upq.mx y queretaro.gob.mx. `docs/INVENTARIO_FUENTES.md`
   lista las fuentes usadas, las descartadas, las contradicciones encontradas y los datos pendientes. Los PDF originales
   no se suben al repo (`docs/fuentes/` está en `.gitignore`). Los costos se expresan en UMA y en pesos con la UMA 2026.
-- **Fragmentos:** `data/fragmentos/fragmentos_upq.csv` tiene 131 fragmentos oficiales de 15 intenciones (102 con imagen)
-  que el recuperador busca dentro de la intención predicha.
+- **Fragmentos:** `data/fragmentos/fragmentos_upq.csv` tiene 140 fragmentos oficiales de 15 intenciones (108 con imagen)
+  que el recuperador busca dentro de la intención predicha. Si la pregunta nombra una carrera, por sigla ("IMA") o por
+  nombre ("manufactura"), solo compiten los fragmentos de esa carrera y se elige el tipo pedido: resumen, materias de
+  un cuatrimestre o estadías. Las estadías sin carrera van a la explicación general.
 
 ### Preprocesamiento y vectorización
 - `limpiar_texto` (`src/preprocesamiento.py`): minúsculas, sin acentos (normalización NFD), sin signos y sin espacios de sobra.
@@ -109,17 +111,17 @@ usan para entrenar):
 - `umbral_bajo` se fija para rechazar el 80 % de las preguntas ajenas que pasan los guardrails.
 - `umbral_alto` es el valor más bajo con al menos 95 % de acierto, al menos 5 casos y ninguna pregunta ajena por encima.
 
-Los umbrales de `models/config.json` (0.58 y 0.26) y la tabla de abajo vienen de la calibración con el corpus de 390
-frases; después de ampliarlo a 627 frases el modelo se reentrenó, pero los umbrales no se volvieron a calibrar.
-Las pruebas adversarial y de usuarios de más abajo sí se midieron con el modelo y los umbrales finales.
+Los umbrales de `models/config.json` (0.61 y 0.34), la curva y la tabla de abajo salen de correr el script con el
+corpus final de 627 frases. Si el corpus cambia, se recalibran con la cadena de "Reentrenar después de cambiar el
+corpus".
 
 ![Curva de calibración del umbral](docs/curva_umbral.png)
 
 | Zona | Qué hace | Validación cruzada |
 |---|---|---|
-| confianza ≥ 0.58 | responde directo | 41 % de las preguntas, 97 % de acierto |
-| 0.26 ≤ confianza < 0.58 | "¿Quisiste decir…?" con el top-3 | 40 % |
-| confianza < 0.26 | fallback con datos de contacto | 19 % de las válidas; rechaza el 79 % de las ajenas |
+| confianza ≥ 0.61 | responde directo | 45 % de las preguntas, 99 % de acierto; 0 % de las ajenas |
+| 0.34 ≤ confianza < 0.61 | "¿Quisiste decir…?" con el top-3 | 30 % |
+| confianza < 0.34 | fallback con datos de contacto | 25 % de las válidas; rechaza el 81 % de las ajenas |
 
 ### Guardrails (`src/guardrails.py`)
 Reglas fijas antes del modelo, porque estos casos son patrones exactos que no necesitan entrenamiento: entrada vacía o
@@ -162,20 +164,25 @@ python scripts/evaluar_prueba.py data/prueba_estres.csv
 python scripts/evaluar_prueba.py data/prueba_usuarios.csv
 ```
 
-Medido el 29 de noviembre con el modelo final (627 frases) y los umbrales de `models/config.json`:
+Medido el 30 de noviembre con el modelo final (627 frases) y los umbrales de `models/config.json` (0.61 y 0.34):
 
 | Métrica | Prueba adversarial | Consultas del registro | Estrés (desarrollo) |
 |---|---|---|---|
 | Guardrails que rechazaron | 4 de 4 | 3 de 3 | 10 de 10 |
-| Válidas con respuesta directa | 24 %, 100 % correctas | 81 %, 100 % correctas | 71 %, 93 % correctas |
-| Válidas con "¿Quisiste decir…?" | 72 %, correcta en el top-3 el 100 % | 12 %, correcta en el top-3 el 100 % | 20 %, correcta en el top-3 el 94 % |
-| Válidas en fallback | 3 % | 7 % | 9 % |
-| Ajenas rechazadas / con aclaración / respondidas directo | 5 / 3 / 0 de 8 | 5 / 1 / 0 de 6 | 11 / 9 / 5 de 25 |
+| Válidas con respuesta directa | 21 %, 100 % correctas | 74 %, 100 % correctas | 67 %, 93 % correctas |
+| Válidas con "¿Quisiste decir…?" | 59 %, correcta en el top-3 el 100 % | 19 %, correcta en el top-3 el 100 % | 21 %, correcta en el top-3 el 94 % |
+| Válidas en fallback | 21 % | 7 % | 12 % |
+| Ajenas rechazadas / con aclaración / respondidas directo | 6 / 2 / 0 de 8 | 6 / 0 / 0 de 6 | 16 / 6 / 3 de 25 |
 
 Con preguntas difíciles, el comportamiento con las válidas se sostiene: cuando responde directo, acierta, y cuando
 duda, la opción correcta casi siempre está entre las tres que ofrece. La regla de educación básica de los guardrails se
 agregó después de observar que "vacaciones de la SEP en primaria" se respondía como `calendario_escolar`; antes de esa
 regla, la prueba adversarial tenía 1 pregunta ajena respondida directo.
+
+Recalibrar los umbrales con el corpus final (de 0.58 y 0.26 a 0.61 y 0.34) hizo al asistente más prudente: en la prueba
+de estrés las ajenas respondidas directo bajaron de 5 a 3 y las rechazadas subieron de 11 a 16, a cambio de que 5
+preguntas válidas de la prueba adversarial (largas y con dos temas a la vez) pasaran de "¿Quisiste decir…?" al
+fallback. Se prefirió así: ante la duda, mandar a contacto es más seguro que adivinar.
 
 ### Nota de honestidad sobre las cifras
 
@@ -187,6 +194,8 @@ Las cifras de este README son reales, pero algunas son optimistas por cómo se o
   sus resultados posteriores ya no son una medición independiente.
 - **Calibración del umbral:** las preguntas ajenas de `data/fuera_de_alcance.csv` sirvieron para elegir el umbral y
   también para medir cuántas rechaza, así que ese porcentaje de rechazo es optimista.
+- **Frases repetidas:** 4 saludos y despedidas de la prueba de estrés ("buenas tardes", "bye", "nos vemos luego",
+  "grax") también están en el corpus; son frases sociales y no cambian las cifras de las intenciones de la UPQ.
 
 La evidencia más honesta son los conjuntos que nunca se usaron para entrenar ni para ajustar: la prueba adversarial y
 las consultas reales de usuarios.
@@ -198,7 +207,7 @@ las consultas reales de usuarios.
   constancia de situación fiscal). Trabajo futuro: entrenar una clase explícita `fuera_de_alcance` con ejemplos
   independientes de los de calibración.
 - **Calibración optimista:** las 42 preguntas ajenas que llegan al modelo sirven para elegir el umbral y también para
-  medirlo; el 79 % de rechazo es una estimación optimista.
+  medirlo; el 81 % de rechazo es una estimación optimista.
 - **Frases muy cortas:** con una o dos palabras ("gym", "propedéutico") hay pocos n-gramas y la confianza es baja; esas
   preguntas suelen ir al fallback.
 - **Reglas finitas:** los guardrails se basan en listas de palabras y patrones; una grosería o una institución que no
@@ -366,7 +375,7 @@ Si el contrato cambia, lo modifica el dueño del módulo y avisa por chat antes 
 ## Reparto de trabajo
 
 Cada quien trabajó contra el contrato de arriba y los cambios se integraron por Pull Request. Baz y Fernanda
-construyeron la primera versión; después el equipo creció a cinco y el pulido final se dividió en tres listas, cada
+construyeron la primera versión; después el equipo creció a cinco y el pulido final se dividió en tres listas más un cierre, cada
 una dueña de sus archivos:
 
 | Lista | Responsable | Qué hizo |
@@ -374,6 +383,7 @@ una dueña de sus archivos:
 | A · Modelo y corpus | Yael | Reforzó las intenciones débiles y los huecos encontrados por usuarios (corpus de 390 a 627 frases), separación 80/20 y documentación paso a paso del notebook, reentrenamiento del modelo |
 | B · Respuestas y datos oficiales | André | Guardrails contra más variantes de inyección, cambio de rol y groserías; alias de carreras y filtro por sigla y cuatrimestre en el recuperador; fragmentos nuevos (qué es el SII, qué significa NC, países y universidades de movilidad, información general de la UPQ, idiomas en el directorio de Lengua Extranjera); mensajes de fallback, aclaración y guardrail con un siguiente paso; vigencias aclaradas |
 | C · Interfaz, integración y entrega | Isabella | `app.py` solo con interfaz (la lógica de sugerencias pasó a `src/`), script `revisar_registro.py`, pulido del chat (mensajes vacíos, textos largos, botones cortados, memoria corta con texto sin sentido), instalación verificada en Windows y Linux, README final y guion de la defensa |
+| Cierre · Integración final | Baz | Recuperador que reconoce carreras por nombre ("plan de manufactura") y separa las estadías generales de las de cada carrera; foco en la barra y quitar los votos; `st.iframe` en lugar de `components.html`; recalibración de umbrales con el corpus final; notebook re-ejecutado; docstrings faltantes |
 
 ### Baz: datos, modelo, evaluación y seguridad
 | Entregable | Archivos |

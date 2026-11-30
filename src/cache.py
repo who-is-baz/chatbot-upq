@@ -33,6 +33,7 @@ class Cache:
             self._datos.popitem(last=False)
 
     def metricas(self) -> dict:
+        """Aciertos, fallos, tasa de aciertos, tamaño y capacidad, para el modo técnico."""
         consultas = self.aciertos + self.fallos
         return {
             "aciertos": self.aciertos,

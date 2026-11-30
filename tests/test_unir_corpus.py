@@ -1,3 +1,4 @@
+"""Pruebas de scripts/unir_corpus.py: duplicados tras limpiar y frases con dos intenciones."""
 import importlib.util
 from pathlib import Path
 
@@ -13,6 +14,7 @@ ENCABEZADO = '"texto","intencion","respuesta","fuente"\n'
 
 
 def preparar(tmp_path, monkeypatch, filas):
+    """Crea un data/intenciones/ temporal con esas filas y apunta el script a él."""
     carpeta = tmp_path / "data" / "intenciones"
     carpeta.mkdir(parents=True)
     (carpeta / "corpus_prueba.csv").write_text(ENCABEZADO + "".join(filas), encoding="utf-8")

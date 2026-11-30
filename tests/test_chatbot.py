@@ -9,10 +9,12 @@ CLAVES = {"intencion", "confianza", "respuesta", "fuente", "es_fallback", "top3"
 
 @pytest.fixture(scope="module")
 def bot():
+    """Un chatbot real, compartido por las pruebas del módulo."""
     return ChatbotUPQ()
 
 
 def fijar_prediccion(monkeypatch, intencion, confianza):
+    """Hace que el router siempre prediga esa intención con esa confianza."""
     top3 = [(intencion, confianza), ("becas", 0.1), ("admision", 0.05)]
     monkeypatch.setattr(router, "predecir",
                         lambda _: {"intencion": intencion, "confianza": confianza, "top3": top3})
@@ -43,6 +45,7 @@ def test_confianza_media_pregunta_quisiste_decir(bot, monkeypatch):
 
 
 def fijar_top3(monkeypatch, top3):
+    """Hace que el router siempre regrese ese top-3 (el primero es la predicción)."""
     monkeypatch.setattr(router, "predecir",
                         lambda _: {"intencion": top3[0][0], "confianza": top3[0][1], "top3": top3})
 
@@ -108,6 +111,7 @@ def test_sin_fragmento_usa_respuesta_corta(bot):
 
 # ---------------------------------------------------------------- registro
 def leer_registro(ruta):
+    """Eventos del registro JSONL como lista de diccionarios."""
     import json
     return [json.loads(linea) for linea in ruta.read_text(encoding="utf-8").splitlines()]
 

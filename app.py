@@ -6,7 +6,6 @@ import re
 from pathlib import Path
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 from src.chatbot import NIVEL_ACLARACION, ChatbotUPQ
 from src.sugeridas import siguiente_tanda
@@ -76,6 +75,7 @@ def contacto_upq() -> str:
 
 @st.cache_resource
 def cargar_bot() -> ChatbotUPQ:
+    """Un solo chatbot (modelo, fragmentos y caché) compartido por todas las sesiones."""
     return ChatbotUPQ()
 
 
@@ -154,6 +154,7 @@ def enlaces_fuente(fuente: str) -> list[tuple[str | None, str]]:
 
 
 def html_fuente(fuente: str, vigencia: str = "") -> str:
+    """HTML de la línea "Fuente oficial" con un enlace por fuente y, si la hay, su vigencia."""
     enlaces = " · ".join(
         f'<a href="{html.escape(url)}" target="_blank" rel="noopener">{html.escape(nombre)}</a>' if url
         else html.escape(nombre)
@@ -164,6 +165,7 @@ def html_fuente(fuente: str, vigencia: str = "") -> str:
 
 
 def mostrar_tecnico(r: dict) -> None:
+    """Expander del modo técnico: confianza, origen, latencia, top-3 y detalles de la respuesta."""
     with st.expander("Detalle técnico"):
         c1, c2, c3 = st.columns(3)
         c1.metric("Confianza", f"{r['confianza']:.2f}")
@@ -191,6 +193,7 @@ def ver_imagen(ruta: str, titulo: str) -> None:
 
 
 def mostrar_respuesta(idx: int, msg: dict) -> None:
+    """Dibuja una respuesta del asistente: texto, imagen, fuente y botones de "¿Quisiste decir…?"."""
     r = msg["resultado"]
     st.markdown(msg["texto"])
     f = r["fragmento"]
@@ -249,7 +252,7 @@ placeholder = f"{estado.sugerencia}   (Tab para usarla)" if estado.sugerencia el
 escrito = st.chat_input(placeholder)
 # Tab copia la sugerencia a la barra cuando está vacía. Streamlit no lo trae: el script asigna el valor
 # con el setter nativo del textarea y dispara "input" para que React lo registre.
-components.html(f"""<script>
+st.iframe(f"""<script>
 // mensajes: {len(estado.mensajes)} (cambia en cada respuesta para que el script vuelva a correr)
 const doc = window.parent.document;
 const win = window.parent;
@@ -276,7 +279,7 @@ if (!win.__upqFocoListo) {{
   }}, true);
 }}
 if (barra && !win.__upqSinFoco) setTimeout(() => barra.focus(), 50);
-</script>""", height=0)
+</script>""", height="content")
 if escrito and escrito.strip():  # solo espacios = como si no escribiera nada
     estado.pendiente = {"texto": escrito}
 

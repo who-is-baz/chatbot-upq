@@ -76,6 +76,7 @@ def revisar(eventos: list[dict], umbral_bajo: float) -> pd.DataFrame:
 
 
 def main(argv=None) -> int:
+    """Lee el registro, exporta a CSV las consultas por revisar y regresa 0 si todo salió bien."""
     parser = argparse.ArgumentParser(description="Exporta las consultas con 👎, fallback y '¿Quisiste decir…?'.")
     parser.add_argument("--registro", type=Path, default=REGISTRO, help="ruta del consultas.jsonl")
     parser.add_argument("--salida", type=Path, default=SALIDA, help="ruta del CSV de salida")
