@@ -8,6 +8,9 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 ## Integrantes
 - Ricardo Sebastián Balderas González (Baz)
 - Fernanda Juárez García
+- Yael Alejandro Urbano Zúñiga
+- Isabella Castro Alavez
+- Andre Alexander Sierra Martinez
 
 ## Resultados en números
 
@@ -268,7 +271,15 @@ Si el contrato cambia, lo modifica el dueño del módulo y avisa por chat antes 
 
 ## Reparto de trabajo
 
-Cada quien trabajó contra el contrato de arriba y los cambios se integraron por Pull Request.
+Cada quien trabajó contra el contrato de arriba y los cambios se integraron por Pull Request. Baz y Fernanda
+construyeron la primera versión; después el equipo creció a cinco y el pulido final se dividió en tres listas, cada
+una dueña de sus archivos:
+
+| Lista | Responsable | Qué hizo |
+|---|---|---|
+| A · Modelo y corpus | Yael | Reforzó las intenciones débiles y los huecos encontrados por usuarios (corpus de 390 a 627 frases), separación 80/20 y documentación del notebook, reentrenamiento y medición final |
+| B · Respuestas y datos oficiales | André | _Pendiente: se completa con la lista de cambios de André._ |
+| C · Interfaz, integración y entrega | Isabella | `app.py` solo con interfaz (la lógica de sugerencias pasó a `src/`), script `revisar_registro.py`, pulido del chat (mensajes vacíos, textos largos, botones cortados, memoria corta con texto sin sentido), instalación verificada en Windows y Linux, README final y guion de la defensa |
 
 ### Baz: datos, modelo, evaluación y seguridad
 | Entregable | Archivos |
@@ -295,7 +306,7 @@ Cada quien trabajó contra el contrato de arriba y los cambios se integraron por
 | Pruebas del orquestador, caché y herramientas | `tests/test_chatbot.py`, `test_cache.py`, `test_herramientas.py` |
 | Instalación y ejecución verificadas desde cero | `README.md` (sección de instalación) |
 
-En la defensa, **cada quien explica también la parte del otro**.
+En la defensa, **cada quien explica también la parte de los demás**.
 
 ## Intenciones
 
@@ -311,7 +322,8 @@ comunes. Toda intención lleva `fuente` oficial; no se inventan costos ni fechas
 ## Flujo de Git
 
 - `main` recibe cambios por Pull Request (Squash and merge o merge commit); no se exige aprobación y cada quien mergea lo suyo.
-- Ramas `baz/<tema>` y `fernanda/<tema>`; PRs pequeños y frecuentes.
+- Una rama por tema con el formato `nombre/tema` (por ejemplo `isa/pulir-chat`); PRs pequeños con descripción de qué
+  cambia y cómo se probó, y `python -m pytest` en verde antes de abrirlos.
 - `git pull` de `main` antes de empezar cada sesión.
 - Cada quien edita únicamente sus archivos (tablas de arriba).
 
