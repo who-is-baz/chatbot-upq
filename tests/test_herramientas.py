@@ -226,3 +226,31 @@ def test_siglas_de_calificacion_devuelven_f101(texto):
 ])
 def test_requisitos_de_reinscripcion_siguen_en_f097(texto):
     assert buscar(texto, "reinscripcion")[0].id == "F097"
+
+
+# ---------------------------------------------------------------- recuperador: convenios de movilidad (F113)
+@pytest.mark.parametrize("texto", [
+    "a qué países puedo ir de intercambio",
+    "a qué países se puede ir de movilidad",
+    "a qué universidades puedo ir de movilidad",
+    "a qué universidades se puede ir de intercambio",
+    "qué países hay para movilidad",
+    "qué universidades hay para movilidad",
+    "con qué universidades tiene convenio la UPQ",
+])
+def test_paises_y_universidades_de_movilidad_devuelven_f113(texto):
+    assert buscar(texto, "movilidad_intercambio")[0].id == "F113"
+
+
+@pytest.mark.parametrize("texto", [
+    "qué tipos de movilidad hay",
+    "tipos de movilidad",
+    "qué es la movilidad estudiantil",
+    "qué es movilidad nacional emisora",
+    "movilidad internacional receptora",
+    "hay becas para movilidad",
+    "beca de movilidad internacional",
+    "cómo solicito movilidad",
+])
+def test_tipos_y_becas_de_movilidad_siguen_en_f112(texto):
+    assert buscar(texto, "movilidad_intercambio")[0].id == "F112"
