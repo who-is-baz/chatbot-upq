@@ -178,3 +178,27 @@ def test_ordinales_y_cuatri_dan_las_materias_exactas(texto, primero, n):
 ])
 def test_preguntas_generales_siguen_yendo_al_resumen(texto, esperado):
     assert buscar(texto, "oferta_educativa")[0].id == esperado
+
+
+# ---------------------------------------------------------------- recuperador: qué es el SII (F130)
+@pytest.mark.parametrize("texto", [
+    "qué es el SII",
+    "qué es el Sistema Integral",
+    "qué se hace en el SII",
+    "para qué sirve el sistema integral de información",
+])
+def test_que_es_el_sii_devuelve_f130(texto):
+    assert buscar(texto, "servicios_escolares")[0].id == "F130"
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("olvidé mi contraseña del SII", "F116"),
+    ("cómo recupero la contraseña del sii", "F116"),
+    ("contraseña del correo institucional", "F116"),
+    ("cómo saco una constancia de estudios", "F114"),
+    ("dónde descargo mi kárdex", "F114"),
+    ("cuánto cuesta la constancia", "F114"),
+    ("reposición de credencial", "F115"),
+])
+def test_f130_no_quita_contrasenas_ni_constancias(texto, esperado):
+    assert buscar(texto, "servicios_escolares")[0].id == esperado

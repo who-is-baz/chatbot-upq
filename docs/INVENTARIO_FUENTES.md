@@ -70,3 +70,7 @@ INEGI: $117.31 diarios, vigente del 1 de febrero de 2026 al 31 de enero de 2027.
 ## 6. Nombres de intención
 
 Se alinearon con el README: `ingles_idiomas`, `movilidad_intercambio` y `biblioteca_actividades`. Los fragmentos de modalidades van en `oferta_educativa` y los institucionales en `contacto_horarios`.
+
+## 7. Fragmentos derivados de otros fragmentos
+
+- **F130** (`servicios_escolares`, "Qué es el SII y qué se hace ahí"): resumen sin datos nuevos. Sale de los ids **F004, F086, F087, F091, F096, F097, F099, F114, F115, F119, F108 y F109**. El nombre "Sistema Integral de Información" viene de F086, la dirección sistemaintegral.upq.edu.mx de F001/F006 y el SII de egresados de F108/F109. Usa la fuente oficial de esos fragmentos (https://www.upq.mx/ServiciosEstudiantiles#/ y sus documentos). No repite el procedimiento de contraseñas (F116) ni de constancias (F114), que siguen en sus fragmentos.
