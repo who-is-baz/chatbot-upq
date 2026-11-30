@@ -6,7 +6,6 @@ import re
 from pathlib import Path
 
 import streamlit as st
-import streamlit.components.v1 as components
 
 from src.chatbot import NIVEL_ACLARACION, ChatbotUPQ
 from src.sugeridas import siguiente_tanda
@@ -249,7 +248,7 @@ placeholder = f"{estado.sugerencia}   (Tab para usarla)" if estado.sugerencia el
 escrito = st.chat_input(placeholder)
 # Tab copia la sugerencia a la barra cuando está vacía. Streamlit no lo trae: el script asigna el valor
 # con el setter nativo del textarea y dispara "input" para que React lo registre.
-components.html(f"""<script>
+st.iframe(f"""<script>
 // mensajes: {len(estado.mensajes)} (cambia en cada respuesta para que el script vuelva a correr)
 const doc = window.parent.document;
 const win = window.parent;
@@ -276,7 +275,7 @@ if (!win.__upqFocoListo) {{
   }}, true);
 }}
 if (barra && !win.__upqSinFoco) setTimeout(() => barra.focus(), 50);
-</script>""", height=0)
+</script>""", height="content")
 if escrito and escrito.strip():  # solo espacios = como si no escribiera nada
     estado.pendiente = {"texto": escrito}
 
