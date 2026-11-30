@@ -86,6 +86,8 @@ def _es_del_cuatrimestre(titulo: str, n: int) -> bool:
 
 @dataclass
 class Fragmento:
+    """Un fragmento oficial encontrado, con la similitud que tuvo con la pregunta."""
+
     id: str
     intencion: str
     titulo: str

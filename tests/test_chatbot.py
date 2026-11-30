@@ -134,15 +134,6 @@ def test_registro_no_guarda_datos_personales(tmp_path):
     assert fila["texto"] is None and fila["motivo"] == "datos_personales"
 
 
-def test_voto_queda_registrado(tmp_path):
-    ruta = tmp_path / "consultas.jsonl"
-    bot = ChatbotUPQ(ruta_registro=ruta)
-    resultado = bot.responder("hay becas")
-    assert bot.registrar_voto("hay becas", resultado, util=False)
-    voto = leer_registro(ruta)[-1]
-    assert voto["util"] is False and voto["intencion"] == resultado["intencion"]
-
-
 # ---------------------------------------------------------------- variantes del fallback
 def test_fallback_varia_sin_repetir_la_anterior(bot):
     mensajes = [bot._fallback()["respuesta"] for _ in range(20)]

@@ -1,4 +1,4 @@
-"""Caché LRU de respuestas con métrica de aciertos.
+"""Caché LRU de respuestas.
 
 Guarda las últimas `capacidad` respuestas por pregunta limpia. Cuando se llena, saca la
 que se usó hace más tiempo (Least Recently Used).
@@ -8,6 +8,8 @@ from collections import OrderedDict
 
 
 class Cache:
+    """Diccionario con tope de tamaño que cuenta aciertos y fallos."""
+
     def __init__(self, capacidad: int = 128):
         if capacidad < 1:
             raise ValueError("La capacidad debe ser al menos 1")
@@ -31,17 +33,6 @@ class Cache:
         self._datos.move_to_end(clave)
         if len(self._datos) > self.capacidad:
             self._datos.popitem(last=False)
-
-    def metricas(self) -> dict:
-        """Aciertos, fallos, tasa de aciertos, tamaño y capacidad, para el modo técnico."""
-        consultas = self.aciertos + self.fallos
-        return {
-            "aciertos": self.aciertos,
-            "fallos": self.fallos,
-            "tasa_aciertos": self.aciertos / consultas if consultas else 0.0,
-            "tamano": len(self._datos),
-            "capacidad": self.capacidad,
-        }
 
     def __len__(self):
         return len(self._datos)

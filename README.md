@@ -25,20 +25,19 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 | Preguntas ajenas rechazadas (calibración) | **78 %** de las que llegan al modelo; **0 %** respondidas directo |
 | Prueba adversarial (41 preguntas, no usadas para entrenar) | respuestas directas **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
 | Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **74 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
-| Pruebas automáticas | **268** pruebas con pytest (`python -m pytest`) |
+| Pruebas automáticas | **267** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
 - **Cero alucinaciones por diseño:** el sistema no genera texto; recupera información oficial y la cita con su fuente.
-- **Auditable:** cada respuesta indica intención, confianza, fragmento usado y origen (modelo, caché, fallback o guardrail).
+- **Auditable:** cada respuesta lleva su intención, confianza, top-3, fragmento usado y origen (modelo, caché, fallback
+  o guardrail), y así queda en el registro.
 - **Seguro:** antes del modelo se rechazan datos personales (correo, teléfono, CURP, tarjeta, matrícula), lenguaje ofensivo,
   intentos de manipulación y preguntas sobre otras instituciones; el registro no guarda datos personales.
 - **Sabe decir "no sé":** con confianza media pregunta "¿Quisiste decir…?" con las 3 opciones más probables, y con
   confianza baja da los datos de contacto en lugar de adivinar.
 - **Registro de consultas:** cada pregunta se guarda sin datos personales en `logs/consultas.jsonl` para
   revisar qué preguntas fallan y agregarlas como variantes; el reentrenamiento es manual y reproducible (ver abajo).
-- **Transparente:** el modo técnico muestra en cada respuesta la intención, la confianza, el top-3, el origen y la
-  latencia, además de los aciertos de la caché.
 
 ## Flujo de una consulta
 
@@ -54,7 +53,7 @@ Entrada del usuario
    ▼
 [Router = clasificador supervisado]  → intención + confianza + top-3
    │
-   ├─ confianza alta ──► [Recuperador de fragmentos] → [Herramientas, si la intención lo pide]
+   ├─ confianza alta ──► [Herramienta, si aplica] o [Recuperador de fragmentos] o respuesta corta del CSV
    │                         │
    │                         ▼
    │                  [Guardrails de salida] → respuesta + fuente (origen: modelo)
@@ -62,7 +61,7 @@ Entrada del usuario
    └─ confianza baja ──► fallback con datos de contacto (origen: fallback)
    │
    ▼
-[Registro sin datos personales] → analítica y retroalimentación
+[Registro sin datos personales] → revisión de fallbacks y aclaraciones
 ```
 
 `app.py` se mantiene delgado (carga, recibe input, llama a `ChatbotUPQ.responder()` y muestra);
@@ -96,7 +95,7 @@ El TF-IDF se ajusta solo con el entrenamiento de cada fold, para evitar fuga de 
 | LinearSVC | 0.880 ± 0.024 | 0.872 | 0.849 |
 | **LogisticRegression (C=10)** | **0.877 ± 0.017** | 0.866 | **0.831** |
 | LogisticRegression (C=1) | 0.784 ± 0.028 | 0.778 | 0.790 |
-| KNN (coseno, k=3) | 0.690 ± 0.054 | 0.694 | 0.679 |
+| KNN (coseno, k=3) | 0.689 ± 0.054 | 0.694 | 0.674 |
 | MultinomialNB | 0.636 ± 0.044 | 0.676 | 0.674 |
 
 Se eligió **Regresión Logística con C=10**. En validación cruzada empata con LinearSVC (0.877 frente a 0.880: la
@@ -234,23 +233,23 @@ La interfaz (`app.py`, Streamlit) sigue la identidad visual de [upq.mx](https://
   `#002D72` del sitio). El azul se ajusta en `--upq-azul` (`assets/estilos.css`) y en `.streamlit/config.toml`.
 - **Tipografías** de Google Fonts: Nunito Sans (la misma del sitio) para el texto y Barlow Condensed
   ExtraBold itálica para los títulos.
-- **Encabezado** con el logo y "UNIVERSIDAD **POLITÉCNICA** DE QUERÉTARO", barra flotante de redes
-  y pie de página con contacto, enlaces oficiales y redes.
+- **Encabezado** con el logo y "UNIVERSIDAD **POLITÉCNICA** DE QUERÉTARO" y barra flotante de redes; en el sidebar,
+  un desplegable con contacto, enlaces oficiales y redes.
 - **Cada respuesta** muestra la imagen del fragmento (si la tiene), la fuente oficial como enlace y su vigencia.
-- **Preguntas sugeridas** como tarjetas, control de tamaño de texto, modo oscuro y modo técnico.
+- **Preguntas sugeridas** como tarjetas, elección de mascota (Polo o Poli), control de tamaño de texto y modo oscuro.
 - Los estilos viven en `assets/estilos.css`; los íconos de redes son de Font Awesome Free (CC BY 4.0),
   guardados en `assets/img/redes/` para que funcionen sin internet.
 
 > **Aviso:** proyecto escolar de Fundamentos de IA. No es un canal oficial de la UPQ; la interfaz lo
-> indica en el sidebar y en el pie de página.
+> indica arriba del sidebar.
 
-| Respuesta con imagen y fuente | Celular |
+| Respuesta con imagen y fuente oficial | Celular (herramienta de contacto) |
 |---|---|
 | ![Respuesta](docs/capturas/interfaz_respuesta.png) | ![Celular](docs/capturas/interfaz_movil.png) |
 
-| Modo oscuro | Preguntas sugeridas | Respuesta con imagen oficial |
+| "¿Quisiste decir…?" | Modo oscuro (herramienta de calendario) | Respuesta con imagen oficial |
 |---|---|---|
-| ![Modo oscuro](docs/capturas/interfaz_oscuro.png) | ![Sugerencias](docs/capturas/interfaz_sugerencias.png) | ![Respuesta con imagen](docs/capturas/interfaz_imagen.png) |
+| ![Aclaración](docs/capturas/interfaz_aclaracion.png) | ![Modo oscuro](docs/capturas/interfaz_oscuro.png) | ![Respuesta con imagen](docs/capturas/interfaz_imagen.png) |
 
 Detalles de uso que se probaron a mano (Windows, Chrome y celular):
 
@@ -262,7 +261,7 @@ Detalles de uso que se probaron a mano (Windows, Chrome y celular):
   se parte dentro de la burbuja; emojis, `<script>` o texto sin sentido caen en fallback, también después de una
   pregunta (la memoria corta solo se usa si el texto tiene al menos una palabra del corpus).
 - Recargar la página empieza una conversación nueva; 15 preguntas seguidas no generan errores.
-- En el modo técnico, la latencia por respuesta va de 1 a 5 ms.
+- Cada respuesta tarda de 1 a 6 ms (campo `latencia_ms` del registro).
 
 ## Instalación y ejecución
 
@@ -320,7 +319,7 @@ python scripts/revisar_registro.py
 ```
 Lee `logs/consultas.jsonl` (lo escribe la app; no se sube al repo) y exporta a `logs/revision_registro.csv` las
 consultas que cayeron en fallback y las de "¿Quisiste decir…?", con su intención, confianza y cuántas veces se
-repitieron (si un registro antiguo trae votos 👎, también los incluye). Sirve para encontrar variantes que faltan en el corpus, **no** para copiarlas tal cual.
+repitieron. Sirve para encontrar variantes que faltan en el corpus, **no** para copiarlas tal cual.
 
 ## Estructura
 
@@ -333,16 +332,17 @@ data/herramientas/           calendario escolar y directorio para las herramient
 data/fuera_de_alcance.csv    preguntas ajenas a la UPQ (calibración del umbral)
 data/prueba_adversarial.csv  prueba final (no se usa para entrenar)
 data/prueba_estres.csv       conjunto de desarrollo para encontrar fallas
+data/prueba_usuarios.csv     consultas de prueba del registro, etiquetadas a mano
 models/                      modelo.pkl, vectorizador.pkl, config.json (umbrales)
 notebooks/                   ciclo de vida del modelo (comparativa, matrices y análisis de errores)
 src/                         preprocesamiento, entrenamiento, router, guardrails, recuperador, cache,
-                             herramientas, registro, chatbot (orquestador)
+                             herramientas, registro, sugeridas, chatbot (orquestador)
 scripts/                     unir_corpus.py, calibrar_umbrales.py, evaluar_prueba.py, revisar_registro.py
-tests/                       pruebas con pytest
+tests/                       pruebas con pytest (un archivo por módulo)
 docs/                        curva de umbral, capturas de la interfaz e inventario de fuentes
 app.py                       interfaz Streamlit
 .streamlit/config.toml       tema con los colores institucionales
-assets/                      estilos.css, logo, mascota, íconos de redes e imágenes de los fragmentos
+assets/                      estilos (normal y oscuro), logo, mascotas, íconos de redes e imágenes de los fragmentos
 ```
 
 ## Cumplimiento de la tarea
@@ -361,7 +361,7 @@ assets/                      estilos.css, logo, mascota, íconos de redes e imá
 
 `ChatbotUPQ.responder(texto) -> dict` con: `intencion`, `confianza`, `respuesta`, `fuente`, `es_fallback`, `top3`,
 `origen` (`guardrail` | `cache` | `modelo` | `fallback`), `nivel` (`respuesta` | `aclaracion` | `fallback`),
-`fragmento`, `herramienta`, `sugerencias` y `latencia_ms`.
+`fragmento`, `herramienta`, `sugerencias`, `contexto_usado` y `latencia_ms`.
 
 | Módulo | Función pública |
 |---|---|
@@ -369,7 +369,7 @@ assets/                      estilos.css, logo, mascota, íconos de redes e imá
 | `router` | `predecir(texto_limpio) -> {"intencion", "confianza", "top3"}` |
 | `guardrails` | `validar_entrada(texto) -> (ok, texto, motivo)` · `validar_salida(respuesta) -> bool` |
 | `recuperador` | `buscar(texto, intencion, k=1) -> list[Fragmento]` |
-| `cache` | `Cache.get(clave)` · `Cache.set(clave, valor)` · `Cache.metricas()` |
+| `cache` | `Cache.get(clave)` · `Cache.set(clave, valor)` |
 | `herramientas` | `ejecutar(nombre, **args) -> str` |
 | `registro` | `registrar(evento: dict)` (sin datos personales) |
 
@@ -386,7 +386,7 @@ una dueña de sus archivos:
 | A · Modelo y corpus | Yael | Reforzó las intenciones débiles y los huecos encontrados por usuarios (corpus de 390 a 627 frases), separación 80/20 y documentación paso a paso del notebook, reentrenamiento del modelo |
 | B · Respuestas y datos oficiales | André | Guardrails contra más variantes de inyección, cambio de rol y groserías; alias de carreras y filtro por sigla y cuatrimestre en el recuperador; fragmentos nuevos (qué es el SII, qué significa NC, países y universidades de movilidad, información general de la UPQ, idiomas en el directorio de Lengua Extranjera); mensajes de fallback, aclaración y guardrail con un siguiente paso; vigencias aclaradas; precios oficiales del SII y las 6 rutas de transporte |
 | C · Interfaz, integración y entrega | Isabella | `app.py` solo con interfaz (la lógica de sugerencias pasó a `src/`), script `revisar_registro.py`, pulido del chat (mensajes vacíos, textos largos, botones cortados, memoria corta con texto sin sentido), instalación verificada en Windows y Linux, README final y guion de la defensa |
-| Cierre · Integración final | Baz | Recuperador que reconoce carreras por nombre ("plan de manufactura") y separa las estadías generales de las de cada carrera; foco en la barra y quitar los votos; `st.iframe` en lugar de `components.html`; recalibración de umbrales con el corpus final; notebook re-ejecutado; docstrings faltantes; guardrail de pagos y trámites ajenos (luz, agua, predial, tenencia) |
+| Cierre · Integración final | Baz | Recuperador que reconoce carreras por nombre ("plan de manufactura") y separa las estadías generales de las de cada carrera; foco en la barra y quitar los votos y el modo técnico; `st.iframe` en lugar de `components.html`; recalibración de umbrales con el corpus final; notebook re-ejecutado; docstrings faltantes; guardrail de pagos y trámites ajenos (luz, agua, predial, tenencia); limpieza final (código sin uso, pruebas reacomodadas, imágenes sin usar y capturas nuevas) |
 
 ### Baz: datos, modelo, evaluación y seguridad
 | Entregable | Archivos |
@@ -404,13 +404,13 @@ una dueña de sus archivos:
 | Entregable | Archivos |
 |---|---|
 | Orquestador (flujo completo y 3 niveles de fallback) | `src/chatbot.py` |
-| Interfaz de chat, preguntas sugeridas, modo oscuro, modo técnico | `app.py`, `assets/`, `.streamlit/config.toml` |
+| Interfaz de chat, preguntas sugeridas y modo oscuro | `app.py`, `assets/`, `.streamlit/config.toml` |
 | Recuperador de fragmentos TF-IDF dentro de la intención | `src/recuperador.py` |
 | Herramientas deterministas (calendario, contacto, enlaces oficiales) | `src/herramientas.py`, `data/herramientas/` |
-| Caché LRU con métrica de aciertos | `src/cache.py` |
+| Caché LRU de respuestas | `src/cache.py` |
 | Configuración del asistente (personalidad y mensajes) | `config/asistente.json` |
 | Corpus bloque B | `data/intenciones/corpus_fernanda.csv` |
-| Pruebas del orquestador, caché y herramientas | `tests/test_chatbot.py`, `test_cache.py`, `test_herramientas.py` |
+| Pruebas del orquestador, caché, herramientas y recuperador | `tests/test_chatbot.py`, `test_cache.py`, `test_herramientas.py`, `test_recuperador.py` |
 | Instalación y ejecución verificadas desde cero | `README.md` (sección de instalación) |
 
 En la defensa, **cada quien explica también la parte de los demás**.
@@ -418,12 +418,12 @@ En la defensa, **cada quien explica también la parte de los demás**.
 ## Intenciones
 
 **Bloque A (Baz):** `admision`, `oferta_educativa`, `costos_pagos`, `becas`, `calendario_escolar`,
-`reinscripcion`, `estadias`, más `saludo`, `despedida`, `agradecimiento`.
+`reinscripcion`, `estadias`, `orientacion_vocacional`, más `saludo`, `despedida`, `agradecimiento`.
 
 **Bloque B (Fernanda):** `servicio_social`, `titulacion`, `ingles_idiomas`, `movilidad_intercambio`,
 `servicios_escolares`, `ubicacion_transporte`, `contacto_horarios`, `biblioteca_actividades`.
 
-Entre 20 y 25 variantes por intención, con estilos distintos: formal, coloquial, con y sin acentos, con faltas
+Entre 20 y 58 variantes por intención, con estilos distintos: formal, coloquial, con y sin acentos, con faltas
 comunes. Toda intención lleva `fuente` oficial; no se inventan costos ni fechas.
 
 ## Flujo de Git

@@ -11,7 +11,7 @@ def test_get_cuenta_aciertos_y_fallos():
     assert c.get("a") is None
     c.set("a", 1)
     assert c.get("a") == 1
-    assert c.metricas() == {"aciertos": 1, "fallos": 1, "tasa_aciertos": 0.5, "tamano": 1, "capacidad": 128}
+    assert (c.aciertos, c.fallos, len(c)) == (1, 1, 1)
 
 
 def test_saca_el_menos_usado():
