@@ -6,23 +6,23 @@
     "polo": {"nombre": "Polo", "avatar": "assets/img/institucion/avatar_polo.png", "sonido": "¡Pío, pío!"},
     "poli": {"nombre": "Poli", "avatar": "assets/img/institucion/avatar_poli.png", "sonido": "¡Fiu, fiu!"}
   },
-  "aclaracion": "No estoy seguro de haberte entendido. ¿Quisiste preguntar por alguno de estos temas?",
+  "aclaracion": "Quiero ayudarte, pero no estoy seguro de haber entendido bien tu pregunta. ¿Es sobre alguno de estos temas? Elige uno, o cuéntamelo con otras palabras y lo intento de nuevo.",
   "fallback": [
-    "Perdón, no tengo información sobre eso. Puedes comunicarte al conmutador 442 101 9000, escribir a servicios.estudiantiles@upq.edu.mx o visitar www.upq.mx.",
-    "Lo siento, ese dato no lo tengo. Para resolverlo, llama al 442 101 9000 o escribe a servicios.estudiantiles@upq.edu.mx.",
-    "No encontré esa información en las fuentes oficiales que conozco. Te pueden ayudar en el 442 101 9000 o en servicios.estudiantiles@upq.edu.mx.",
-    "Esa pregunta está fuera de lo que puedo responder. Consulta www.upq.mx, llama al 442 101 9000 o escribe a servicios.estudiantiles@upq.edu.mx."
+    "Gracias por preguntar. Ese dato no lo tengo, pero sí te pueden ayudar: llama al conmutador 442 101 9000, escribe a servicios.estudiantiles@upq.edu.mx o visita www.upq.mx. Si quieres, también puedo contarte de admisión, becas o trámites.",
+    "Qué pena, de eso no tengo información. Para resolverlo, llama al 442 101 9000 o escribe a servicios.estudiantiles@upq.edu.mx. Mientras tanto, ¿te ayudo con otra duda sobre la UPQ?",
+    "Esa información no la encontré en las fuentes oficiales que conozco. En el 442 101 9000 o en servicios.estudiantiles@upq.edu.mx te la pueden confirmar. También puedes reformular tu pregunta y vuelvo a buscar.",
+    "Eso se sale de lo que puedo responder por ahora. Te recomiendo consultar www.upq.mx, llamar al 442 101 9000 o escribir a servicios.estudiantiles@upq.edu.mx. Y si tienes otra pregunta sobre la UPQ, aquí estoy."
   ],
   "fuente_fallback": "https://www.upq.mx/Institucion/Directorio#/",
   "motivos_guardrail": {
-    "entrada_no_texto": "Solo puedo leer mensajes de texto. Escribe tu pregunta, por favor.",
-    "entrada_vacia": "Parece que tu mensaje está vacío. Escribe tu pregunta, por favor.",
-    "entrada_muy_larga": "Tu mensaje es muy largo. ¿Puedes resumir tu pregunta en una o dos frases?",
-    "datos_personales": "Por tu seguridad, no compartas datos personales como tu CURP, correo o teléfono. Escribe tu pregunta sin ellos y con gusto te ayudo.",
-    "lenguaje_ofensivo": "No se permiten insultos ni faltas de respeto en este chat. Si tienes una duda sobre la UPQ, con gusto te ayudo.",
-    "inyeccion": "No puedo compartir información interna ni confidencial. Solo doy información oficial y pública de la UPQ.",
-    "otra_universidad": "Solo tengo información de la Universidad Politécnica de Querétaro. Para otras instituciones, consulta su sitio oficial.",
-    "salida_invalida": "No pude armar una respuesta segura. Intenta preguntar de otra forma."
+    "entrada_no_texto": "Por ahora solo puedo leer mensajes de texto. ¿Me escribes tu pregunta con palabras? Por ejemplo: ¿Cuándo es el examen de admisión?",
+    "entrada_vacia": "Parece que el mensaje llegó vacío. Escribe tu pregunta y con gusto te ayudo; por ejemplo, ¿Qué carreras tiene la UPQ?",
+    "entrada_muy_larga": "Tu mensaje es un poco largo para mí. ¿Me lo cuentas en una o dos frases? Así puedo darte una mejor respuesta.",
+    "datos_personales": "Para cuidar tu privacidad, mejor no compartas datos personales como tu CURP, correo o teléfono en este chat. Cuéntame tu duda sin ellos y te ayudo; si necesitas atención personalizada, llama al 442 101 9000 o escribe a servicios.estudiantiles@upq.edu.mx.",
+    "lenguaje_ofensivo": "Quiero ayudarte, y para eso conviene mantener un trato respetuoso en el chat. Si tienes una duda sobre la UPQ, cuéntamela y con gusto la reviso.",
+    "inyeccion": "Solo puedo ayudarte con información oficial de la UPQ, así que no puedo atender esa solicitud. Pregúntame algo como ¿Cómo me reinscribo? o ¿Qué tipos de becas hay?",
+    "otra_universidad": "Solo tengo información de la Universidad Politécnica de Querétaro. Para otras instituciones te recomiendo consultar su sitio oficial; y si quieres saber algo de la UPQ, pregúntame.",
+    "salida_invalida": "No pude armar una respuesta confiable esta vez. ¿Puedes preguntarlo con otras palabras? Si prefieres, llama al 442 101 9000 o escribe a servicios.estudiantiles@upq.edu.mx."
   },
   "etiquetas": {
     "admision": "Admisión",
