@@ -179,8 +179,9 @@ regla, la prueba adversarial tenía 1 pregunta ajena respondida directo.
   esté en la lista pasa al modelo.
 - **Datos con vigencia:** algunas respuestas dependen de convocatorias o calendarios con fecha; hay que actualizarlas
   cuando la UPQ publique nuevas versiones (`docs/INVENTARIO_FUENTES.md` indica la vigencia de cada fuente).
-- **Retroalimentación manual:** los 👍/👎 se registran, pero todavía no hay un script que los convierta en variantes
-  del corpus; se revisan a mano.
+- **Retroalimentación semiautomática:** `scripts/revisar_registro.py` junta los 👎, los fallbacks y los
+  "¿Quisiste decir…?", pero escribir las variantes nuevas sigue siendo manual (a propósito: las frases de prueba
+  no se copian al corpus).
 
 ## Interfaz
 
@@ -206,15 +207,67 @@ La interfaz (`app.py`, Streamlit) sigue la identidad visual de [upq.mx](https://
 |---|---|
 | ![Respuesta](docs/capturas/interfaz_respuesta.png) | ![Celular](docs/capturas/interfaz_movil.png) |
 
-## Instalación y ejecución _(se completa y se verifica desde un clon limpio el 28 de nov.)_
+## Instalación y ejecución
 
+Verificado desde un clon limpio el 29 de noviembre en **Windows 11 (PowerShell, Python 3.14)** y en
+**Linux (Ubuntu, Python 3.13)**. Requisitos: Python 3.12 o más reciente y Git.
+
+**1. Clonar**
 ```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+git clone https://github.com/who-is-baz/chatbot-upq.git
+cd chatbot-upq
+```
+
+**2. Crear y activar el entorno virtual**
+
+| Sistema | Comandos |
+|---|---|
+| Windows (PowerShell) | `py -m venv .venv` y luego `.venv\Scripts\activate` |
+| Windows (CMD) | `py -m venv .venv` y luego `.venv\Scripts\activate.bat` |
+| Linux / macOS | `python3 -m venv .venv` y luego `source .venv/bin/activate` |
+
+Al activarlo aparece `(.venv)` al inicio de la línea. Si PowerShell dice que la ejecución de scripts está
+deshabilitada, corre una vez `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` y vuelve a activar.
+
+**3. Instalar dependencias** (tarda de 1 a 5 minutos; el aviso de una versión nueva de pip se puede ignorar)
+```bash
 pip install -r requirements.txt
-python -m src.entrenamiento      # genera models/*.pkl
+```
+
+**4. Comprobar que todo funciona**
+```bash
+python -m pytest
+```
+Debe terminar con todas las pruebas en verde. Usa `python -m pytest` y no solo `pytest`: sin el `python -m`,
+Python no encuentra la carpeta `src` y aparece `ModuleNotFoundError: No module named 'src'`.
+
+**5. (Opcional) Volver a entrenar el modelo**
+```bash
+python -m src.entrenamiento      # imprime "Modelo entrenado con N ejemplos y 19 intenciones."
+```
+El repositorio ya incluye el modelo entrenado en `models/`, así que este paso no es necesario para usar la app.
+Al reentrenar, `models/modelo.pkl` aparece como modificado en Git: si solo estás probando, no lo subas
+(`git restore models/`).
+
+**6. Levantar la interfaz**
+```bash
 streamlit run app.py
 ```
+Se abre el navegador en `http://localhost:8501`. La primera vez, Streamlit pide un correo en la terminal:
+déjalo vacío y presiona **Enter**. Windows puede pedir permiso en el firewall: acéptalo. Para abrirla en el
+celular (misma red wifi) usa la *Network URL* que aparece en la terminal. Para detener la app: **Ctrl + C**.
+
+> En la terminal aparece el aviso *"Please replace `st.components.v1.html` with `st.iframe`"*. Es intencional:
+> se probó `st.iframe`, pero rompe la tecla **Tab** que copia la pregunta sugerida a la barra, así que se mantiene
+> `components.html` (funciona con la versión fija de Streamlit en `requirements.txt`).
+
+**7. (Opcional) Revisar las consultas registradas**
+```bash
+python scripts/revisar_registro.py
+```
+Lee `logs/consultas.jsonl` (lo escribe la app; no se sube al repo) y exporta a `logs/revision_registro.csv` las
+consultas con 👎, las que cayeron en fallback y las de "¿Quisiste decir…?", con su intención, confianza y cuántas
+veces se repitieron. Sirve para encontrar variantes que faltan en el corpus, **no** para copiarlas tal cual.
 
 ## Estructura
 
@@ -231,7 +284,7 @@ models/                      modelo.pkl, vectorizador.pkl, config.json (umbrales
 notebooks/                   ciclo de vida del modelo (comparativa, matrices y análisis de errores)
 src/                         preprocesamiento, entrenamiento, router, guardrails, recuperador, cache,
                              herramientas, registro, chatbot (orquestador)
-scripts/                     unir_corpus.py, calibrar_umbrales.py, evaluar_prueba.py
+scripts/                     unir_corpus.py, calibrar_umbrales.py, evaluar_prueba.py, revisar_registro.py
 tests/                       pruebas con pytest
 docs/                        curva de umbral, capturas de la interfaz e inventario de fuentes
 app.py                       interfaz Streamlit
