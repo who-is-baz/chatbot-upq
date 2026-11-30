@@ -75,6 +75,7 @@ def contacto_upq() -> str:
 
 @st.cache_resource
 def cargar_bot() -> ChatbotUPQ:
+    """Un solo chatbot (modelo, fragmentos y caché) compartido por todas las sesiones."""
     return ChatbotUPQ()
 
 
@@ -153,6 +154,7 @@ def enlaces_fuente(fuente: str) -> list[tuple[str | None, str]]:
 
 
 def html_fuente(fuente: str, vigencia: str = "") -> str:
+    """HTML de la línea "Fuente oficial" con un enlace por fuente y, si la hay, su vigencia."""
     enlaces = " · ".join(
         f'<a href="{html.escape(url)}" target="_blank" rel="noopener">{html.escape(nombre)}</a>' if url
         else html.escape(nombre)
@@ -163,6 +165,7 @@ def html_fuente(fuente: str, vigencia: str = "") -> str:
 
 
 def mostrar_tecnico(r: dict) -> None:
+    """Expander del modo técnico: confianza, origen, latencia, top-3 y detalles de la respuesta."""
     with st.expander("Detalle técnico"):
         c1, c2, c3 = st.columns(3)
         c1.metric("Confianza", f"{r['confianza']:.2f}")
@@ -190,6 +193,7 @@ def ver_imagen(ruta: str, titulo: str) -> None:
 
 
 def mostrar_respuesta(idx: int, msg: dict) -> None:
+    """Dibuja una respuesta del asistente: texto, imagen, fuente y botones de "¿Quisiste decir…?"."""
     r = msg["resultado"]
     st.markdown(msg["texto"])
     f = r["fragmento"]

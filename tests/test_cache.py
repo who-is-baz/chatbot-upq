@@ -41,6 +41,7 @@ def test_capacidad_invalida():
 
 # ---------------------------------------------------------------- en el orquestador
 def fijar_prediccion(monkeypatch, intencion, confianza):
+    """Hace que el router siempre prediga esa intención con esa confianza."""
     monkeypatch.setattr(router, "predecir", lambda _: {
         "intencion": intencion, "confianza": confianza, "top3": [(intencion, confianza)]})
 

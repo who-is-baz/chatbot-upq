@@ -24,6 +24,7 @@ def crear_modelo():
 
 
 def main() -> None:
+    """Entrena con todo el corpus y guarda modelo.pkl y vectorizador.pkl en models/."""
     corpus = pd.read_csv(RAIZ / "data" / "corpus_upq.csv")
     X_texto = corpus["texto"].map(limpiar_texto)
     y = corpus["intencion"]

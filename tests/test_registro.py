@@ -1,9 +1,11 @@
+"""Pruebas del registro de consultas: campos permitidos, datos personales y errores de escritura."""
 import json
 
 from src.registro import registrar
 
 
 def leer(ruta):
+    """Eventos del registro JSONL como lista de diccionarios."""
     return [json.loads(linea) for linea in ruta.read_text(encoding="utf-8").splitlines()]
 
 

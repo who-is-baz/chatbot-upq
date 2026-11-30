@@ -120,6 +120,7 @@ class ChatbotUPQ:
         }, self.ruta_registro)
 
     def etiqueta(self, intencion: str) -> str:
+        """Nombre legible de una intención para la interfaz ("becas" -> "Becas")."""
         return self.config["etiquetas"].get(intencion, intencion.replace("_", " ").capitalize())
 
     # ------------------------------------------------------------------ niveles

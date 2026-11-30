@@ -13,6 +13,7 @@ SALIDA = RAIZ / "data" / "corpus_upq.csv"
 
 
 def main():
+    """Une los CSV de data/intenciones/, quita duplicados y falla si una frase tiene dos intenciones."""
     archivos = sorted((RAIZ / "data" / "intenciones").glob("*.csv"))
     assert archivos, "No hay CSV en data/intenciones/"
 

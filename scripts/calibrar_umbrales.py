@@ -29,6 +29,7 @@ MINIMO_CASOS = 5         # casos mínimos sobre umbral_alto para confiar en esa 
 
 
 def main():
+    """Calcula los dos umbrales y guarda models/config.json y docs/curva_umbral.png."""
     corpus = pd.read_csv(RAIZ / "data" / "corpus_upq.csv")
     fuera = pd.read_csv(RAIZ / "data" / "fuera_de_alcance.csv")
     # Las que ya rechazan los guardrails nunca llegan al modelo.

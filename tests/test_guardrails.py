@@ -1,3 +1,4 @@
+"""Pruebas de los guardrails: qué se rechaza, con qué motivo y qué preguntas válidas deben pasar."""
 import pandas as pd
 import pytest
 
