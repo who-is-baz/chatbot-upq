@@ -40,6 +40,9 @@ LUGARES_DE_RUTA = re.compile(
     r"(?:boulevard|blvd) de las americas|libramiento|gomez morin)\b"
 )
 
+# "ruta 3", "ruta número 3", "ruta3": el número es muy corto para que el TF-IDF lo distinga.
+_RUTA_PEDIDA = re.compile(r"\brutas? ?(?:numero |num |no )?([1-6])\b")
+
 # Ordinales en palabras (ya sin acentos) y en cifras: "tercero", "3er", "3ro", "cuatri 3".
 _ORDINALES = {
     "primer": 1, "primero": 1, "segundo": 2, "tercer": 3, "tercero": 3, "cuarto": 4, "quinto": 5,
@@ -131,7 +134,13 @@ def _filtrar_por_ruta(texto: str, indices):
     rutas = [i for i in indices if _df.at[i, "titulo"].startswith("Ruta ")]
     if not rutas:
         return indices, False
-    if LUGARES_DE_RUTA.search(limpiar_texto(texto)):
+    limpio = limpiar_texto(texto)
+    numero = _RUTA_PEDIDA.search(limpio)
+    if numero:
+        pedida = [i for i in rutas if _df.at[i, "titulo"].startswith(f"Ruta {numero.group(1)} ")]
+        if pedida:
+            return pedida, True
+    if LUGARES_DE_RUTA.search(limpio):
         return rutas, True
     return [i for i in indices if i not in rutas], False
 

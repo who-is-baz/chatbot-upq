@@ -319,3 +319,12 @@ def test_rutas_se_encuentran_por_zona(texto, esperado):
 ])
 def test_preguntas_generales_de_transporte_devuelven_f119(texto):
     assert buscar(texto, "ubicacion_transporte")[0].id == "F119"
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("ruta 1", "F135"),
+    ("paradas de la ruta 4", "F138"),
+    ("a que hora pasa la ruta numero 6", "F140"),
+])
+def test_rutas_se_encuentran_por_numero(texto, esperado):
+    assert buscar(texto, "ubicacion_transporte")[0].id == esperado
