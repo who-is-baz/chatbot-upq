@@ -30,7 +30,7 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
   intentos de manipulación y preguntas sobre otras instituciones; el registro no guarda datos personales.
 - **Sabe decir "no sé":** con confianza media pregunta "¿Quisiste decir…?" con las 3 opciones más probables, y con
   confianza baja da los datos de contacto en lugar de adivinar.
-- **Retroalimentación registrada:** los 👍/👎 se guardan sin datos personales en `logs/consultas.jsonl` para
+- **Registro de consultas:** cada pregunta se guarda sin datos personales en `logs/consultas.jsonl` para
   revisar qué preguntas fallan y agregarlas como variantes; el reentrenamiento es manual y reproducible (ver abajo).
 - **Transparente:** el modo técnico muestra en cada respuesta la intención, la confianza, el top-3, el origen y la
   latencia, además de los aciertos de la caché.
@@ -176,8 +176,8 @@ regla, la prueba adversarial tenía 1 pregunta ajena respondida directo.
   esté en la lista pasa al modelo.
 - **Datos con vigencia:** algunas respuestas dependen de convocatorias o calendarios con fecha; hay que actualizarlas
   cuando la UPQ publique nuevas versiones (`docs/INVENTARIO_FUENTES.md` indica la vigencia de cada fuente).
-- **Retroalimentación manual:** los 👍/👎 se registran, pero todavía no hay un script que los convierta en variantes
-  del corpus; se revisan a mano.
+- **Sin retroalimentación del usuario:** la interfaz no pide calificar respuestas; los fallbacks y aclaraciones
+  del registro se revisan con `scripts/revisar_registro.py` y se agregan a mano como variantes del corpus.
 
 ## Interfaz
 
@@ -192,7 +192,7 @@ La interfaz (`app.py`, Streamlit) sigue la identidad visual de [upq.mx](https://
 - **Encabezado** con el logo y "UNIVERSIDAD **POLITÉCNICA** DE QUERÉTARO", barra flotante de redes
   y pie de página con contacto, enlaces oficiales y redes.
 - **Cada respuesta** muestra la imagen del fragmento (si la tiene), la fuente oficial como enlace y su vigencia.
-- **Preguntas sugeridas** como tarjetas, control de tamaño de texto, modo técnico y 👍/👎.
+- **Preguntas sugeridas** como tarjetas, control de tamaño de texto, modo oscuro y modo técnico.
 - Los estilos viven en `assets/estilos.css`; los íconos de redes son de Font Awesome Free (CC BY 4.0),
   guardados en `assets/img/redes/` para que funcionen sin internet.
 
@@ -286,7 +286,7 @@ Cada quien trabajó contra el contrato de arriba y los cambios se integraron por
 | Entregable | Archivos |
 |---|---|
 | Orquestador (flujo completo y 3 niveles de fallback) | `src/chatbot.py` |
-| Interfaz de chat, preguntas sugeridas, modo técnico, 👍/👎 | `app.py`, `assets/`, `.streamlit/config.toml` |
+| Interfaz de chat, preguntas sugeridas, modo oscuro, modo técnico | `app.py`, `assets/`, `.streamlit/config.toml` |
 | Recuperador de fragmentos TF-IDF dentro de la intención | `src/recuperador.py` |
 | Herramientas deterministas (calendario, contacto, enlaces oficiales) | `src/herramientas.py`, `data/herramientas/` |
 | Caché LRU con métrica de aciertos | `src/cache.py` |

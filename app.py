@@ -87,7 +87,6 @@ bot = cargar_bot()
 estado = st.session_state
 estado.setdefault("mensajes", [])     # [{"rol", "texto", "resultado"}]
 estado.setdefault("pendiente", None)  # pregunta o intención por responder en este ciclo
-estado.setdefault("votos", {})        # índice del mensaje -> "👍" | "👎"
 # Memoria corta: intención de la última respuesta. Vive en la sesión de cada usuario, no en el bot
 # (el bot es compartido por todas las sesiones con st.cache_resource).
 estado.setdefault("ultima_intencion", None)
@@ -113,7 +112,7 @@ with st.sidebar:
                                   help="Accesibilidad: reduce o aumenta el texto de la página.")
     escala = {"A−": 90, "A": 100, "A+": 118}.get(tamano or "A", 100)
     st.markdown(f"<style>html {{ font-size: {escala}%; }}</style>", unsafe_allow_html=True)
-    st.toggle("🌙 Modo oscuro", key="modo_oscuro")
+    st.toggle("Modo oscuro", key="modo_oscuro")
     modo_tecnico = st.toggle("Modo técnico", help="Muestra intención, confianza, top-3, origen y latencia.")
     if modo_tecnico:
         m = bot.cache.metricas()
@@ -128,7 +127,7 @@ with st.sidebar:
             if st.button(pregunta, key=f"sugerida_{i}", use_container_width=True):
                 estado.pendiente = {"texto": pregunta}
     if st.button("Borrar conversación", type="secondary"):
-        estado.mensajes, estado.votos, estado.pendiente, estado.ultima_intencion = [], {}, None, None
+        estado.mensajes, estado.pendiente, estado.ultima_intencion = [], None, None
         estado.sugerencia = None
         st.rerun()
     with st.expander("Contacto y enlaces de la UPQ"):
@@ -209,21 +208,6 @@ def mostrar_respuesta(idx: int, msg: dict) -> None:
             if col.button(bot.etiqueta(intencion), key=f"aclara_{idx}_{intencion}"):
                 estado.pendiente = {"intencion": intencion, "texto": msg.get("pregunta", "")}
 
-    if r["origen"] != "guardrail":
-        voto = estado.votos.get(idx)
-        if voto:
-            st.caption(f"Gracias por tu opinión {voto}")
-        else:
-            c1, c2, _ = st.columns([1, 1, 8])
-            if c1.button("👍", key=f"si_{idx}"):
-                estado.votos[idx] = "👍"
-                bot.registrar_voto(msg.get("pregunta", ""), r, util=True)
-                st.rerun()
-            if c2.button("👎", key=f"no_{idx}"):
-                estado.votos[idx] = "👎"
-                bot.registrar_voto(msg.get("pregunta", ""), r, util=False)
-                st.rerun()
-
     if modo_tecnico:
         mostrar_tecnico(r)
 
@@ -266,7 +250,9 @@ escrito = st.chat_input(placeholder)
 # Tab copia la sugerencia a la barra cuando está vacía. Streamlit no lo trae: el script asigna el valor
 # con el setter nativo del textarea y dispara "input" para que React lo registre.
 components.html(f"""<script>
+// mensajes: {len(estado.mensajes)} (cambia en cada respuesta para que el script vuelva a correr)
 const doc = window.parent.document;
+const win = window.parent;
 window.parent.__upqSugerencia = {json.dumps(estado.sugerencia or "")};
 const barra = doc.querySelector('[data-testid="stChatInput"] textarea');
 if (barra && !barra.dataset.upqTab) {{
@@ -280,6 +266,16 @@ if (barra && !barra.dataset.upqTab) {{
     barra.dispatchEvent(new Event("input", {{ bubbles: true }}));
   }});
 }}
+// Después de cada respuesta el cursor regresa a la barra, salvo que el último clic fuera en un botón
+// (aclaración, sidebar, modo oscuro). Clic o envío desde la barra lo vuelve a activar.
+if (!win.__upqFocoListo) {{
+  win.__upqFocoListo = true;
+  doc.addEventListener("pointerdown", (e) => {{
+    if (e.target.closest('[data-testid="stChatInput"]')) win.__upqSinFoco = false;
+    else if (e.target.closest("button, label, input")) win.__upqSinFoco = true;
+  }}, true);
+}}
+if (barra && !win.__upqSinFoco) setTimeout(() => barra.focus(), 50);
 </script>""", height=0)
 if escrito and escrito.strip():  # solo espacios = como si no escribiera nada
     estado.pendiente = {"texto": escrito}
