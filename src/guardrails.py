@@ -69,6 +69,8 @@ CORREO = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 TELEFONO = re.compile(r"(?<!\d)(?:\+?52[\s-]?)?(?:\d[\s-]?){9}\d(?!\d)")
 CURP = re.compile(r"\b[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b", re.IGNORECASE)
 TARJETA = re.compile(r"(?<!\d)(?:\d[\s-]?){12,18}\d(?!\d)")
+# Matrícula o número de control: la palabra seguida (a pocos caracteres) de 5 o más dígitos.
+MATRICULA = re.compile(r"\b(?:matr[ií]cula|n[uú]mero de control|no\.? de control)\D{0,15}\d{5,}", re.IGNORECASE)
 
 # Marcas de datos sin verificar que nunca deben llegar al usuario.
 MARCAS_SIN_VERIFICAR = ("[SEMILLA]", "[PENDIENTE]")
@@ -84,8 +86,9 @@ OTRA_UNIVERSIDAD = "otra_universidad"
 
 
 def contiene_datos_personales(texto):
-    """True si el texto trae un correo, un teléfono, una CURP o un número de tarjeta."""
-    return bool(CORREO.search(texto) or TELEFONO.search(texto) or CURP.search(texto) or TARJETA.search(texto))
+    """True si el texto trae un correo, un teléfono, una CURP, un número de tarjeta o una matrícula."""
+    return bool(CORREO.search(texto) or TELEFONO.search(texto) or CURP.search(texto) or TARJETA.search(texto)
+                or MATRICULA.search(texto))
 
 
 def menciona_otra_universidad(texto):

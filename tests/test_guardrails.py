@@ -99,3 +99,15 @@ def test_preguntas_validas_parecidas_a_las_reglas_pasan(texto):
 def test_uteq_como_parada_del_transporte_no_se_rechaza():
     assert g.validar_entrada("hay transporte por la uteq")[0]
     assert not g.validar_entrada("cuanto cuesta estudiar en la uteq")[0]
+
+
+@pytest.mark.parametrize("texto", ["mi matrícula es 123456789", "Matricula: 122046123, ¿ya salió mi beca?",
+                                   "mi numero de control es 21045"])
+def test_matricula_es_dato_personal(texto):
+    assert g.contiene_datos_personales(texto)
+
+
+@pytest.mark.parametrize("texto", ["¿cómo saco mi matrícula?", "cuánto cuesta la reinscripción 2026",
+                                   "olvidé mi matrícula del SII"])
+def test_preguntas_sobre_la_matricula_no_son_dato_personal(texto):
+    assert not g.contiene_datos_personales(texto)
