@@ -25,13 +25,13 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 | Preguntas ajenas rechazadas (calibración) | **81 %** de las que llegan al modelo; **0 %** respondidas directo |
 | Prueba adversarial (41 preguntas, no usadas para entrenar) | respuestas directas **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
 | Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **74 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
-| Pruebas automáticas | **251** pruebas con pytest (`python -m pytest`) |
+| Pruebas automáticas | **257** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
 - **Cero alucinaciones por diseño:** el sistema no genera texto; recupera información oficial y la cita con su fuente.
 - **Auditable:** cada respuesta indica intención, confianza, fragmento usado y origen (modelo, caché, fallback o guardrail).
-- **Seguro:** antes del modelo se rechazan datos personales (correo, teléfono, CURP, tarjeta), lenguaje ofensivo,
+- **Seguro:** antes del modelo se rechazan datos personales (correo, teléfono, CURP, tarjeta, matrícula), lenguaje ofensivo,
   intentos de manipulación y preguntas sobre otras instituciones; el registro no guarda datos personales.
 - **Sabe decir "no sé":** con confianza media pregunta "¿Quisiste decir…?" con las 3 opciones más probables, y con
   confianza baja da los datos de contacto en lugar de adivinar.
@@ -307,10 +307,6 @@ Se abre el navegador en `http://localhost:8501`. La primera vez, Streamlit pide 
 déjalo vacío y presiona **Enter**. Windows puede pedir permiso en el firewall: acéptalo. Para abrirla en el
 celular (misma red wifi) usa la *Network URL* que aparece en la terminal. Para detener la app: **Ctrl + C**.
 
-> En la terminal aparece el aviso *"Please replace `st.components.v1.html` with `st.iframe`"*. Es intencional:
-> se probó `st.iframe`, pero rompe la tecla **Tab** que copia la pregunta sugerida a la barra, así que se mantiene
-> `components.html` (funciona con la versión fija de Streamlit en `requirements.txt`).
-
 **7. (Opcional) Revisar las consultas registradas**
 ```bash
 python scripts/revisar_registro.py
@@ -381,7 +377,7 @@ una dueña de sus archivos:
 | Lista | Responsable | Qué hizo |
 |---|---|---|
 | A · Modelo y corpus | Yael | Reforzó las intenciones débiles y los huecos encontrados por usuarios (corpus de 390 a 627 frases), separación 80/20 y documentación paso a paso del notebook, reentrenamiento del modelo |
-| B · Respuestas y datos oficiales | André | Guardrails contra más variantes de inyección, cambio de rol y groserías; alias de carreras y filtro por sigla y cuatrimestre en el recuperador; fragmentos nuevos (qué es el SII, qué significa NC, países y universidades de movilidad, información general de la UPQ, idiomas en el directorio de Lengua Extranjera); mensajes de fallback, aclaración y guardrail con un siguiente paso; vigencias aclaradas |
+| B · Respuestas y datos oficiales | André | Guardrails contra más variantes de inyección, cambio de rol y groserías; alias de carreras y filtro por sigla y cuatrimestre en el recuperador; fragmentos nuevos (qué es el SII, qué significa NC, países y universidades de movilidad, información general de la UPQ, idiomas en el directorio de Lengua Extranjera); mensajes de fallback, aclaración y guardrail con un siguiente paso; vigencias aclaradas; precios oficiales del SII y las 6 rutas de transporte |
 | C · Interfaz, integración y entrega | Isabella | `app.py` solo con interfaz (la lógica de sugerencias pasó a `src/`), script `revisar_registro.py`, pulido del chat (mensajes vacíos, textos largos, botones cortados, memoria corta con texto sin sentido), instalación verificada en Windows y Linux, README final y guion de la defensa |
 | Cierre · Integración final | Baz | Recuperador que reconoce carreras por nombre ("plan de manufactura") y separa las estadías generales de las de cada carrera; foco en la barra y quitar los votos; `st.iframe` en lugar de `components.html`; recalibración de umbrales con el corpus final; notebook re-ejecutado; docstrings faltantes |
 
