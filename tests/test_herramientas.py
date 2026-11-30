@@ -292,3 +292,12 @@ def test_f131_no_quita_historia_mision_mascotas_ni_directorio(texto, esperado):
 ])
 def test_costo_de_documentos_de_estudio_devuelve_f134(texto):
     assert buscar(texto, "costos_pagos")[0].id == "F134"
+
+
+@pytest.mark.parametrize("texto", [
+    "cuanto cuesta la inscripcion",
+    "cuanto cuesta estudiar ahi",
+    "cuanto cuesta el examen de admision",
+])
+def test_costos_generales_devuelven_f085(texto):
+    assert buscar(texto, "costos_pagos")[0].id == "F085"
