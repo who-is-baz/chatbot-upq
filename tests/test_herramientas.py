@@ -63,6 +63,7 @@ def test_todas_las_intenciones_tienen_enlace():
     ("telefono de titulacion", "titulacion", ("contacto", {"area": "Titulación"})),
     ("correo de servicios estudiantiles", "contacto_horarios", ("contacto", {"area": "Servicios Estudiantiles"})),
     ("link de la pagina de becas", "becas", ("enlace", {"intencion": "becas"})),
+    ("telefono del area de idiomas", "contacto_horarios", ("contacto", {"area": "Lengua Extranjera"})),
 ])
 def test_elegir_herramienta(texto, intencion, esperado):
     assert h.elegir(intencion, texto) == esperado
@@ -177,3 +178,108 @@ def test_ordinales_y_cuatri_dan_las_materias_exactas(texto, primero, n):
 ])
 def test_preguntas_generales_siguen_yendo_al_resumen(texto, esperado):
     assert buscar(texto, "oferta_educativa")[0].id == esperado
+
+
+# ---------------------------------------------------------------- recuperador: qué es el SII (F130)
+@pytest.mark.parametrize("texto", [
+    "qué es el SII",
+    "qué es el Sistema Integral",
+    "qué se hace en el SII",
+    "para qué sirve el sistema integral de información",
+])
+def test_que_es_el_sii_devuelve_f130(texto):
+    assert buscar(texto, "servicios_escolares")[0].id == "F130"
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("olvidé mi contraseña del SII", "F116"),
+    ("cómo recupero la contraseña del sii", "F116"),
+    ("contraseña del correo institucional", "F116"),
+    ("cómo saco una constancia de estudios", "F114"),
+    ("dónde descargo mi kárdex", "F114"),
+    ("cuánto cuesta la constancia", "F114"),
+    ("reposición de credencial", "F115"),
+])
+def test_f130_no_quita_contrasenas_ni_constancias(texto, esperado):
+    assert buscar(texto, "servicios_escolares")[0].id == esperado
+
+
+# ---------------------------------------------------------------- recuperador: siglas de calificación (F101)
+@pytest.mark.parametrize("texto", [
+    "qué es NC",
+    "qué significa NC",
+    "qué quiere decir NC en mi calificación",
+    "qué es BU",
+    "qué es no competente",
+    "siglas de calificación",
+    "cuál es la calificación mínima para acreditar",
+])
+def test_siglas_de_calificacion_devuelven_f101(texto):
+    assert buscar(texto, "reinscripcion")[0].id == "F101"
+
+
+@pytest.mark.parametrize("texto", [
+    "cómo me reinscribo",
+    "requisitos de reinscripción",
+    "no tener 3 NC reinscripción",
+    "qué necesito para reinscribirme",
+])
+def test_requisitos_de_reinscripcion_siguen_en_f097(texto):
+    assert buscar(texto, "reinscripcion")[0].id == "F097"
+
+
+# ---------------------------------------------------------------- recuperador: convenios de movilidad (F113)
+@pytest.mark.parametrize("texto", [
+    "a qué países puedo ir de intercambio",
+    "a qué países se puede ir de movilidad",
+    "a qué universidades puedo ir de movilidad",
+    "a qué universidades se puede ir de intercambio",
+    "qué países hay para movilidad",
+    "qué universidades hay para movilidad",
+    "con qué universidades tiene convenio la UPQ",
+])
+def test_paises_y_universidades_de_movilidad_devuelven_f113(texto):
+    assert buscar(texto, "movilidad_intercambio")[0].id == "F113"
+
+
+@pytest.mark.parametrize("texto", [
+    "qué tipos de movilidad hay",
+    "tipos de movilidad",
+    "qué es la movilidad estudiantil",
+    "qué es movilidad nacional emisora",
+    "movilidad internacional receptora",
+    "hay becas para movilidad",
+    "beca de movilidad internacional",
+    "cómo solicito movilidad",
+])
+def test_tipos_y_becas_de_movilidad_siguen_en_f112(texto):
+    assert buscar(texto, "movilidad_intercambio")[0].id == "F112"
+
+
+# ---------------------------------------------------------------- recuperador: qué es la UPQ (F131)
+@pytest.mark.parametrize("texto", [
+    "cuéntame de la UPQ",
+    "qué es la UPQ",
+    "háblame de la universidad",
+    "qué es la Universidad Politécnica de Querétaro",
+])
+def test_que_es_la_upq_devuelve_f131(texto):
+    assert buscar(texto, "contacto_horarios")[0].id == "F131"
+
+
+@pytest.mark.parametrize("texto, esperado", [
+    ("historia de la UPQ", "F126"),
+    ("cuándo se creó la UPQ", "F126"),
+    ("misión y visión", "F127"),
+    ("cuál es la misión de la UPQ", "F127"),
+    ("visión de la UPQ", "F127"),
+    ("mascotas de la UPQ", "F128"),
+    ("quiénes son Polo y Poli", "F128"),
+    ("directorio de áreas", "F120"),
+    ("extensión de rectoría", "F120"),
+    ("teléfono de biblioteca", "F120"),
+    ("correos útiles", "F121"),
+    ("redes sociales de la UPQ", "F122"),
+])
+def test_f131_no_quita_historia_mision_mascotas_ni_directorio(texto, esperado):
+    assert buscar(texto, "contacto_horarios")[0].id == esperado
