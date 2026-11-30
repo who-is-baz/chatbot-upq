@@ -16,14 +16,16 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 
 | Qué | Resultado |
 |---|---|
-| Corpus | **390 frases** en **18 intenciones** (de 20 a 25 por intención), cada intención con una respuesta oficial y su fuente |
+| Corpus | **627 frases** en **19 intenciones** (de 20 a 58 por intención), cada intención con una respuesta oficial y su fuente |
 | Modelo elegido | Regresión Logística (`C=10`) sobre TF-IDF de n-gramas de caracteres |
-| F1 macro (validación cruzada, 5 folds) | **0.801 ± 0.043** (accuracy 0.803) |
-| Umbrales calibrados | `umbral_alto` = **0.58**, `umbral_bajo` = **0.26** (`models/config.json`) |
-| Respuestas directas (validación cruzada) | **41 %** de las preguntas, con **97 %** de acierto |
-| Preguntas ajenas rechazadas (calibración) | **79 %** de las que llegan al modelo |
+| F1 macro (validación cruzada, 5 folds) | **0.877 ± 0.017** (accuracy 0.866) |
+| F1 macro (prueba 80/20, 126 frases no vistas) | **0.831** |
+| Umbrales calibrados | `umbral_alto` = **0.58**, `umbral_bajo` = **0.26** (`models/config.json`; calibrados con el corpus de 390 frases) |
+| Respuestas directas (calibración, corpus de 390) | **41 %** de las preguntas, con **97 %** de acierto |
+| Preguntas ajenas rechazadas (calibración, corpus de 390) | **79 %** de las que llegan al modelo |
 | Prueba adversarial (41 preguntas, no usadas para entrenar) | respuestas directas **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
-| Pruebas automáticas | **78** pruebas con pytest |
+| Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **81 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
+| Pruebas automáticas | **226** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
@@ -75,7 +77,7 @@ toda la lógica vive en `src/`.
 - **Fuentes oficiales:** las respuestas salen de documentos de upq.mx y queretaro.gob.mx. `docs/INVENTARIO_FUENTES.md`
   lista las fuentes usadas, las descartadas, las contradicciones encontradas y los datos pendientes. Los PDF originales
   no se suben al repo (`docs/fuentes/` está en `.gitignore`). Los costos se expresan en UMA y en pesos con la UMA 2026.
-- **Fragmentos:** `data/fragmentos/fragmentos_upq.csv` tiene 129 fragmentos oficiales de 15 intenciones (95 con imagen)
+- **Fragmentos:** `data/fragmentos/fragmentos_upq.csv` tiene 131 fragmentos oficiales de 15 intenciones (102 con imagen)
   que el recuperador busca dentro de la intención predicha.
 
 ### Preprocesamiento y vectorización
@@ -87,23 +89,29 @@ toda la lógica vive en `src/`.
 Los cinco modelos se evaluaron con el mismo `Pipeline` y los mismos 5 folds (`StratifiedKFold`, `random_state=42`).
 El TF-IDF se ajusta solo con el entrenamiento de cada fold, para evitar fuga de datos.
 
-| Modelo | F1 macro ± desv. | Accuracy |
-|---|---|---|
-| **LogisticRegression (C=10)** | **0.801 ± 0.043** | 0.803 |
-| LinearSVC | 0.791 ± 0.048 | 0.795 |
-| LogisticRegression (C=1) | 0.759 ± 0.049 | 0.769 |
-| MultinomialNB | 0.721 ± 0.032 | 0.738 |
-| KNN (coseno, k=3) | 0.607 ± 0.015 | 0.613 |
+| Modelo | F1 macro ± desv. | Accuracy | F1 macro en la prueba 80/20 |
+|---|---|---|---|
+| LinearSVC | 0.880 ± 0.024 | 0.872 | 0.849 |
+| **LogisticRegression (C=10)** | **0.877 ± 0.017** | 0.866 | **0.831** |
+| LogisticRegression (C=1) | 0.784 ± 0.028 | 0.778 | 0.790 |
+| KNN (coseno, k=3) | 0.690 ± 0.054 | 0.694 | 0.679 |
+| MultinomialNB | 0.636 ± 0.044 | 0.676 | 0.674 |
 
-Se eligió **Regresión Logística con C=10**: obtiene el mejor F1 macro y, aunque LinearSVC queda a menos de una
-desviación estándar, la regresión logística da probabilidades nativas (`predict_proba`), que el fallback por umbral
-necesita, sin una calibración adicional. C=10 supera a C=1 por 0.042, casi una desviación estándar.
+Se eligió **Regresión Logística con C=10**. En validación cruzada empata con LinearSVC (0.877 frente a 0.880: la
+diferencia de 0.004 es menor que la desviación estándar), así que el F1 no decide; lo decide que la regresión logística
+da probabilidades nativas (`predict_proba`), que el fallback por umbral necesita, sin una calibración adicional. C=10
+supera a C=1 por 0.093, más de cinco desviaciones estándar. En la prueba 80/20 (126 frases que el modelo no vio, con el
+TF-IDF ajustado solo con el 80 %), la regresión logística obtiene 0.831.
 
 ### Calibración del umbral (`scripts/calibrar_umbrales.py`)
 Con validación cruzada sobre el corpus y con `data/fuera_de_alcance.csv` (preguntas ajenas a la UPQ que nunca se
 usan para entrenar):
 - `umbral_bajo` se fija para rechazar el 80 % de las preguntas ajenas que pasan los guardrails.
 - `umbral_alto` es el valor más bajo con al menos 95 % de acierto, al menos 5 casos y ninguna pregunta ajena por encima.
+
+Los umbrales de `models/config.json` (0.58 y 0.26) y la tabla de abajo vienen de la calibración con el corpus de 390
+frases; después de ampliarlo a 627 frases el modelo se reentrenó, pero los umbrales no se volvieron a calibrar.
+Las pruebas adversarial y de usuarios de más abajo sí se midieron con el modelo y los umbrales finales.
 
 ![Curva de calibración del umbral](docs/curva_umbral.png)
 
@@ -133,9 +141,9 @@ Después se vuelve a ejecutar el notebook (Restart y Run All) para actualizar la
 ## Evaluación y análisis de errores
 
 ### Validación cruzada
-El modelo falla 77 de 390 ejemplos. Las confusiones se concentran en intenciones que comparten vocabulario:
-`oferta_educativa` y `contacto_horarios`, `admision` y `reinscripcion`, `oferta_educativa` y `costos_pagos`, y
-`reinscripcion` y `servicios_escolares`. Las matrices de confusión de los cinco modelos están en el notebook.
+El modelo falla 84 de 627 ejemplos. Las confusiones se concentran en intenciones que comparten vocabulario:
+`contacto_horarios` y `ubicacion_transporte` ("dirección de la universidad"), `biblioteca_actividades` y
+`contacto_horarios` ("clubes de la universidad") y `reinscripcion` y `servicios_escolares` (trámites en el SII). Las matrices de confusión de los cinco modelos están en el notebook.
 
 ### Conjuntos de prueba (ninguno se usa para entrenar)
 
@@ -144,21 +152,25 @@ El modelo falla 77 de 390 ejemplos. Las confusiones se concentran en intenciones
 | `data/fuera_de_alcance.csv` | calibrar y medir el rechazo de preguntas ajenas | 48 |
 | `data/prueba_adversarial.csv` | **prueba final**: preguntas difíciles a propósito (faltas, jerga, temas que se confunden, ajenas parecidas a la UPQ y casos de guardrails), con etiquetas revisadas a mano | 41 |
 | `data/prueba_estres.csv` | **conjunto de desarrollo**: se usó para encontrar fallas y ajustar los guardrails, por eso sus resultados posteriores son optimistas | 120 |
+| `data/prueba_usuarios.csv` | consultas de prueba internas tomadas del registro de la app, etiquetadas a mano | 67 |
 
-Ambas pruebas se corren con el chatbot completo (guardrails, modelo, umbrales y recuperador):
+Las tres pruebas se corren con el chatbot completo (guardrails, modelo, umbrales y recuperador):
 
 ```bash
 python scripts/evaluar_prueba.py data/prueba_adversarial.csv
 python scripts/evaluar_prueba.py data/prueba_estres.csv
+python scripts/evaluar_prueba.py data/prueba_usuarios.csv
 ```
 
-| Métrica | Prueba adversarial | Estrés (desarrollo) |
-|---|---|---|
-| Guardrails que rechazaron | 4 de 4 | 10 de 10 (antes del ajuste, 7 de 10) |
-| Válidas con respuesta directa | 34 %, 100 % correctas | 67 %, 91 % correctas |
-| Válidas con "¿Quisiste decir…?" | 52 %, correcta en el top-3 el 100 % | 26 %, correcta en el top-3 el 95 % |
-| Válidas en fallback | 14 % | 7 % |
-| Ajenas rechazadas / con aclaración / respondidas directo | 5 / 3 / 0 de 8 | 15 / 5 / 5 de 25 (antes, 11 / 6 / 8) |
+Medido el 29 de noviembre con el modelo final (627 frases) y los umbrales de `models/config.json`:
+
+| Métrica | Prueba adversarial | Consultas del registro | Estrés (desarrollo) |
+|---|---|---|---|
+| Guardrails que rechazaron | 4 de 4 | 3 de 3 | 10 de 10 |
+| Válidas con respuesta directa | 24 %, 100 % correctas | 81 %, 100 % correctas | 71 %, 93 % correctas |
+| Válidas con "¿Quisiste decir…?" | 72 %, correcta en el top-3 el 100 % | 12 %, correcta en el top-3 el 100 % | 20 %, correcta en el top-3 el 94 % |
+| Válidas en fallback | 3 % | 7 % | 9 % |
+| Ajenas rechazadas / con aclaración / respondidas directo | 5 / 3 / 0 de 8 | 5 / 1 / 0 de 6 | 11 / 9 / 5 de 25 |
 
 Con preguntas difíciles, el comportamiento con las válidas se sostiene: cuando responde directo, acierta, y cuando
 duda, la opción correcta casi siempre está entre las tres que ofrece. La regla de educación básica de los guardrails se
@@ -325,7 +337,7 @@ assets/                      estilos.css, logo, mascota, íconos de redes e imá
 
 | Requisito de la tarea | Dónde está |
 |---|---|
-| Corpus CSV (≥10-15 intenciones, ≥20 variantes) | `data/corpus_upq.csv`: 18 intenciones, 390 frases (20 a 25 por intención), columnas `texto,intencion,respuesta,fuente` |
+| Corpus CSV (≥10-15 intenciones, ≥20 variantes) | `data/corpus_upq.csv`: 19 intenciones, 627 frases (20 a 58 por intención), columnas `texto,intencion,respuesta,fuente` |
 | Vectorización TF-IDF | `src/entrenamiento.py`, `models/vectorizador.pkl` |
 | ≥2 algoritmos con mismo procedimiento, F1 y matriz de confusión | `notebooks/ciclo_de_vida_modelo.ipynb`: 5 modelos, mismos folds, F1 macro ± desviación y matrices |
 | Evaluación de rendimiento | notebook, `docs/curva_umbral.png`, `scripts/evaluar_prueba.py` con la prueba adversarial |
@@ -359,8 +371,8 @@ una dueña de sus archivos:
 
 | Lista | Responsable | Qué hizo |
 |---|---|---|
-| A · Modelo y corpus | Yael | Reforzó las intenciones débiles y los huecos encontrados por usuarios (corpus de 390 a 627 frases), separación 80/20 y documentación del notebook, reentrenamiento y medición final |
-| B · Respuestas y datos oficiales | André | _Pendiente: se completa con la lista de cambios de André._ |
+| A · Modelo y corpus | Yael | Reforzó las intenciones débiles y los huecos encontrados por usuarios (corpus de 390 a 627 frases), separación 80/20 y documentación paso a paso del notebook, reentrenamiento del modelo |
+| B · Respuestas y datos oficiales | André | Guardrails contra más variantes de inyección, cambio de rol y groserías; alias de carreras y filtro por sigla y cuatrimestre en el recuperador; fragmentos nuevos (qué es el SII, qué significa NC, países y universidades de movilidad, información general de la UPQ, idiomas en el directorio de Lengua Extranjera); mensajes de fallback, aclaración y guardrail con un siguiente paso; vigencias aclaradas |
 | C · Interfaz, integración y entrega | Isabella | `app.py` solo con interfaz (la lógica de sugerencias pasó a `src/`), script `revisar_registro.py`, pulido del chat (mensajes vacíos, textos largos, botones cortados, memoria corta con texto sin sentido), instalación verificada en Windows y Linux, README final y guion de la defensa |
 
 ### Baz: datos, modelo, evaluación y seguridad
