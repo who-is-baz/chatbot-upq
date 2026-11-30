@@ -63,6 +63,7 @@ def test_todas_las_intenciones_tienen_enlace():
     ("telefono de titulacion", "titulacion", ("contacto", {"area": "Titulación"})),
     ("correo de servicios estudiantiles", "contacto_horarios", ("contacto", {"area": "Servicios Estudiantiles"})),
     ("link de la pagina de becas", "becas", ("enlace", {"intencion": "becas"})),
+    ("telefono del area de idiomas", "contacto_horarios", ("contacto", {"area": "Lengua Extranjera"})),
 ])
 def test_elegir_herramienta(texto, intencion, esperado):
     assert h.elegir(intencion, texto) == esperado
