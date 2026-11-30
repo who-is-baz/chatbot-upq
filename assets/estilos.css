@@ -272,3 +272,22 @@ header[data-testid="stHeader"] {
 
 /* ---------------------------------------------------------------- script del Tab (iframe invisible) */
 .stElementContainer:has(> iframe[height="0"]), [data-testid="stIFrame"][height="0"] { display: none; }
+
+/* Textos muy largos sin espacios (enlaces, "aaaa…") se parten en lugar de salirse de la burbuja,
+   sobre todo en celular. */
+[data-testid="stChatMessage"] {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Botones del "¿Quisiste decir…?": el nombre del tema se ve completo (en varias líneas si hace falta)
+   en lugar de cortarse con "…". */
+[class*="st-key-aclara_"] .stButton > button {
+  height: auto;
+  min-height: 2.5rem;
+}
+[class*="st-key-aclara_"] .stButton > button p {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
