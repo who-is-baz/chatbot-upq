@@ -4,6 +4,7 @@ Busca en data/fragmentos/fragmentos_upq.csv con TF-IDF + similitud coseno, pero 
 entre los fragmentos de la intención que dio el router. Si ninguno se parece lo
 suficiente, regresa una lista vacía y el orquestador usa la respuesta corta.
 """
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,47 @@ FRAGMENTOS = RAIZ / "data" / "fragmentos" / "fragmentos_upq.csv"
 
 # Similitud mínima para considerar que un fragmento responde la pregunta.
 UMBRAL_SIMILITUD = 0.10
+
+
+# Siglas y apodos de carreras. Cada alias debe aparecer entre paréntesis en el título de los
+# fragmentos de su carrera (resumen, materias y estadías); así se sabe a cuáles apunta.
+# No incluye "la" (artículo) ni "sistemas" (choca con MISTA y Sistemas Productivos).
+ALIAS_CARRERAS = {
+    "itiid", "itiids", "iti", "ti", "idia", "ia", "meca", "im", "ita", "automotriz", "ima",
+    "lad", "lcia", "lci", "comercio", "mia", "mista", "mado",
+}
+
+# La pregunta (o el título) habla de materias, cuatrimestres o estadías, no del resumen de la carrera.
+PIDE_DETALLE = re.compile(r"materia|asignatura|cuatri|estadia")
+
+# Ordinales en palabras (ya sin acentos) y en cifras: "tercero", "3er", "3ro", "cuatri 3".
+_ORDINALES = {
+    "primer": 1, "primero": 1, "segundo": 2, "tercer": 3, "tercero": 3, "cuarto": 4, "quinto": 5,
+    "sexto": 6, "septimo": 7, "octavo": 8, "noveno": 9, "decimo": 10,
+}
+_ORDINAL_CIFRA = re.compile(r"\b(\d{1,2}) ?(?:er|ro|do|to|mo|vo|no|avo)\b|\bcuatri\w* (\d{1,2})\b|\b(\d{1,2}) cuatri")
+# En los títulos: "materias de 3.er cuatrimestre"; las estadías cubren el 6.º y el 10.º.
+_CUATRI_TITULO = re.compile(r"(\d{1,2})\.\S* cuatrimestre")
+
+
+def _cuatrimestre_pedido(texto: str) -> int | None:
+    """Número de cuatrimestre (1 a 10) que menciona la pregunta, o None."""
+    limpio = limpiar_texto(texto)
+    for palabra in limpio.split():
+        if palabra in _ORDINALES:
+            return _ORDINALES[palabra]
+    m = _ORDINAL_CIFRA.search(limpio)
+    if m:
+        n = int(next(g for g in m.groups() if g))
+        return n if 1 <= n <= 10 else None
+    return None
+
+
+def _es_del_cuatrimestre(titulo: str, n: int) -> bool:
+    if n in (6, 10):
+        return "estadias" in limpiar_texto(titulo)
+    m = _CUATRI_TITULO.search(titulo)
+    return bool(m) and int(m.group(1)) == n
 
 
 @dataclass
@@ -39,11 +81,47 @@ _vectorizador = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinea
 _matriz = _vectorizador.fit_transform(_documentos)
 
 
+def _alias_en_titulo(titulo: str) -> set[str]:
+    """Alias de carrera que el título trae entre paréntesis, p. ej. '(ITIID, ITI, TI)'."""
+    entre_parentesis = " ".join(re.findall(r"\(([^)]*)\)", titulo))
+    return set(limpiar_texto(entre_parentesis).split()) & ALIAS_CARRERAS
+
+
+_alias_de_fragmento = [_alias_en_titulo(t) for t in _df["titulo"]]
+
+
+def _filtrar_por_alias(texto: str, indices):
+    """Si la pregunta trae una sigla o apodo de carrera, deja solo los fragmentos de esa carrera.
+
+    Devuelve (índices, exacto); exacto es True si ya quedó un cuatrimestre concreto.
+    """
+    palabras = set(limpiar_texto(texto).split()) & ALIAS_CARRERAS
+    if not palabras:
+        return indices, False
+    filtrados = [i for i in indices if _alias_de_fragmento[i] & palabras]
+    if not filtrados:
+        return indices, False
+    # "tercero de TI", "3er cuatri de meca": las materias de ese cuatrimestre.
+    n = _cuatrimestre_pedido(texto)
+    if n:
+        del_cuatri = [i for i in filtrados if _es_del_cuatrimestre(_df.at[i, "titulo"], n)]
+        if del_cuatri:
+            return del_cuatri, True
+    # Una pregunta general ("de qué trata IMA") va al resumen, no a un cuatrimestre ni a las estadías.
+    if not PIDE_DETALLE.search(limpiar_texto(texto)):
+        resumenes = [i for i in filtrados if not PIDE_DETALLE.search(limpiar_texto(_df.at[i, "titulo"]))]
+        filtrados = resumenes or filtrados
+    return filtrados, False
+
+
 def buscar(texto: str, intencion: str, k: int = 1, umbral: float = UMBRAL_SIMILITUD) -> list[Fragmento]:
     """Devuelve hasta k fragmentos de la intención con similitud >= umbral, del más parecido al menos."""
     indices = _df.index[_df["intencion"] == intencion]
     if len(indices) == 0:
         return []
+    indices, exacto = _filtrar_por_alias(texto, indices)
+    if exacto:
+        umbral = 0.0  # carrera y cuatrimestre ya están claros: no hace falta que el texto se parezca
     consulta = _vectorizador.transform([limpiar_texto(texto)])
     similitudes = cosine_similarity(consulta, _matriz[indices])[0]
     orden = similitudes.argsort()[::-1][:k]
