@@ -8,7 +8,9 @@ from src.guardrails import contiene_datos_personales
 RUTA_REGISTRO = Path(__file__).resolve().parent.parent / "logs" / "consultas.jsonl"
 LARGO_MAXIMO_TEXTO = 300
 # Lista blanca: cualquier otro campo del evento se descarta.
-CAMPOS_PERMITIDOS = ("texto", "intencion", "confianza", "origen", "es_fallback", "latencia_ms", "motivo", "util")
+# "nivel" (respuesta / aclaracion / fallback) permite separar después los "¿Quisiste decir…?" de los fallbacks.
+CAMPOS_PERMITIDOS = ("texto", "intencion", "confianza", "origen", "nivel", "es_fallback", "latencia_ms", "motivo",
+                     "util")
 
 
 def registrar(evento, ruta=RUTA_REGISTRO):

@@ -33,3 +33,9 @@ def test_si_no_puede_escribir_regresa_false(tmp_path):
     bloqueo = tmp_path / "archivo"
     bloqueo.write_text("x")
     assert registrar({"texto": "hola"}, bloqueo / "consultas.jsonl") is False
+
+
+def test_guarda_el_nivel_de_la_respuesta(tmp_path):
+    ruta = tmp_path / "consultas.jsonl"
+    registrar({"texto": "becas", "intencion": "becas", "confianza": 0.4, "nivel": "aclaracion"}, ruta)
+    assert leer(ruta)[0]["nivel"] == "aclaracion"
