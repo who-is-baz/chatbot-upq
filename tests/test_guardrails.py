@@ -93,3 +93,8 @@ def test_vulgaridades_y_derivados_se_rechazan(texto):
 ])
 def test_preguntas_validas_parecidas_a_las_reglas_pasan(texto):
     assert g.validar_entrada(texto)[0]
+
+
+def test_uteq_como_parada_del_transporte_no_se_rechaza():
+    assert g.validar_entrada("hay transporte por la uteq")[0]
+    assert not g.validar_entrada("cuanto cuesta estudiar en la uteq")[0]

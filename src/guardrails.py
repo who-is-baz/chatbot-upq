@@ -92,6 +92,8 @@ def menciona_otra_universidad(texto):
     """True si el texto nombra otra universidad o habla de educación básica (se compara ya limpio)."""
     limpio = limpiar_texto(texto)
     palabras = set(limpio.split())
+    if palabras & {"ruta", "rutas", "transporte", "camion", "parada", "paradas"}:
+        palabras -= {"uteq"}  # la UTEQ también es una parada del transporte de la UPQ
     return bool(palabras & (OTRAS_UNIVERSIDADES | OTROS_NIVELES)) or any(f in limpio for f in FRASES_OTRAS)
 
 
