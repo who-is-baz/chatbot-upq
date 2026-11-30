@@ -202,3 +202,27 @@ def test_que_es_el_sii_devuelve_f130(texto):
 ])
 def test_f130_no_quita_contrasenas_ni_constancias(texto, esperado):
     assert buscar(texto, "servicios_escolares")[0].id == esperado
+
+
+# ---------------------------------------------------------------- recuperador: siglas de calificación (F101)
+@pytest.mark.parametrize("texto", [
+    "qué es NC",
+    "qué significa NC",
+    "qué quiere decir NC en mi calificación",
+    "qué es BU",
+    "qué es no competente",
+    "siglas de calificación",
+    "cuál es la calificación mínima para acreditar",
+])
+def test_siglas_de_calificacion_devuelven_f101(texto):
+    assert buscar(texto, "reinscripcion")[0].id == "F101"
+
+
+@pytest.mark.parametrize("texto", [
+    "cómo me reinscribo",
+    "requisitos de reinscripción",
+    "no tener 3 NC reinscripción",
+    "qué necesito para reinscribirme",
+])
+def test_requisitos_de_reinscripcion_siguen_en_f097(texto):
+    assert buscar(texto, "reinscripcion")[0].id == "F097"
