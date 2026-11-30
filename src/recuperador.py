@@ -29,8 +29,19 @@ ALIAS_CARRERAS = {
     "lad", "lcia", "lci", "comercio", "mia", "mista", "mado",
 }
 
+# Nombres completos o parciales de cada carrera (ya sin acentos) -> el alias que su título trae entre paréntesis.
+# Así "plan de manufactura" o "estadías de mecatrónica" se tratan igual que "plan de IMA" o "estadías de meca".
+NOMBRES_CARRERAS = {
+    "tecnologias de la informacion": "itiid", "inteligencia artificial": "idia", "mecatronica": "meca",
+    "manufactura": "ima", "administracion": "lad", "comercio internacional": "lcia", "aduanas": "lcia",
+    "alta direccion": "mado", "ingenieria administrativa": "mia", "sistemas productivos": "mista",
+}
+_NOMBRE_CARRERA = re.compile(r"\b(" + "|".join(NOMBRES_CARRERAS) + r")\b")
+
 # La pregunta (o el título) habla de materias, cuatrimestres o estadías, no del resumen de la carrera.
 PIDE_DETALLE = re.compile(r"materia|asignatura|cuatri|estadia")
+PIDE_ESTADIA = re.compile(r"\b(?:estadias?|estancias?)\b")
+INTENCION_CARRERAS, INTENCION_ESTADIAS = "oferta_educativa", "estadias"
 
 # Lugares (ya sin acentos) por donde pasa alguna ruta de transporte. "bernardo quintana" y "rosario" solos
 # no cuentan porque también describen dónde está la UPQ.
@@ -101,17 +112,28 @@ def _alias_en_titulo(titulo: str) -> set[str]:
 _alias_de_fragmento = [_alias_en_titulo(t) for t in _df["titulo"]]
 
 
-def _filtrar_por_alias(texto: str, indices):
-    """Si la pregunta trae una sigla o apodo de carrera, deja solo los fragmentos de esa carrera.
+def _carreras_pedidas(texto: str) -> set[str]:
+    """Alias de las carreras que nombra la pregunta, por sigla ("IMA") o por nombre ("manufactura")."""
+    limpio = limpiar_texto(texto)
+    return (set(limpio.split()) & ALIAS_CARRERAS) | {NOMBRES_CARRERAS[m] for m in _NOMBRE_CARRERA.findall(limpio)}
 
-    Devuelve (índices, exacto); exacto es True si ya quedó un cuatrimestre concreto.
+
+def _filtrar_por_alias(texto: str, indices):
+    """Si la pregunta nombra una carrera, deja solo los fragmentos de esa carrera.
+
+    Devuelve (índices, exacto); exacto es True si ya quedó un cuatrimestre concreto o las estadías.
     """
-    palabras = set(limpiar_texto(texto).split()) & ALIAS_CARRERAS
+    palabras = _carreras_pedidas(texto)
     if not palabras:
         return indices, False
     filtrados = [i for i in indices if _alias_de_fragmento[i] & palabras]
     if not filtrados:
         return indices, False
+    # "estadías de meca": las estadías de esa carrera, no su resumen ni un cuatrimestre.
+    if PIDE_ESTADIA.search(limpiar_texto(texto)):
+        estadias = [i for i in filtrados if "estadias" in limpiar_texto(_df.at[i, "titulo"])]
+        if estadias:
+            return estadias, True
     # "tercero de TI", "3er cuatri de meca": las materias de ese cuatrimestre.
     n = _cuatrimestre_pedido(texto)
     if n:
@@ -147,6 +169,11 @@ def _filtrar_por_ruta(texto: str, indices):
 
 def buscar(texto: str, intencion: str, k: int = 1, umbral: float = UMBRAL_SIMILITUD) -> list[Fragmento]:
     """Devuelve hasta k fragmentos de la intención con similitud >= umbral, del más parecido al menos."""
+    # Las estadías viven en dos intenciones: las de cada carrera en oferta_educativa y la explicación
+    # general en estadias. Sin esto, "qué son las estadías" con oferta_educativa daba las de una carrera
+    # al azar, y "estadías de IDIA" con estadias daba la explicación general.
+    if intencion in (INTENCION_CARRERAS, INTENCION_ESTADIAS) and PIDE_ESTADIA.search(limpiar_texto(texto)):
+        intencion = INTENCION_CARRERAS if _carreras_pedidas(texto) else INTENCION_ESTADIAS
     indices = _df.index[_df["intencion"] == intencion]
     if len(indices) == 0:
         return []

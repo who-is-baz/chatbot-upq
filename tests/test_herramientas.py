@@ -328,3 +328,22 @@ def test_preguntas_generales_de_transporte_devuelven_f119(texto):
 ])
 def test_rutas_se_encuentran_por_numero(texto, esperado):
     assert buscar(texto, "ubicacion_transporte")[0].id == esperado
+
+
+# ---------------------------------------------------------------- recuperador: nombres de carrera y estadías
+@pytest.mark.parametrize("texto, intencion, esperado", [
+    # El nombre de la carrera cuenta igual que su sigla
+    ("plan de manufactura", "oferta_educativa", "F013"),
+    ("plan de licenciatura en administración", "oferta_educativa", "F014"),
+    ("qué es mecatrónica", "oferta_educativa", "F011"),
+    ("materias de manufactura de 3 cuatrimestre", "oferta_educativa", "F054"),
+    # Estadías sin carrera: la explicación general, aunque el router diga oferta_educativa
+    ("qué son las estadías", "oferta_educativa", "F103"),
+    ("cuándo son las estadías", "oferta_educativa", "F103"),
+    # Estadías con carrera: las de esa carrera, aunque el router diga estadias
+    ("estadías de IDIA", "estadias", "F033"),
+    ("estadías de mecatrónica", "estadias", "F042"),
+    ("estadías de administración", "oferta_educativa", "F069"),
+])
+def test_nombres_de_carrera_y_estadias(texto, intencion, esperado):
+    assert buscar(texto, intencion)[0].id == esperado
