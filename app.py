@@ -281,7 +281,7 @@ if (barra && !barra.dataset.upqTab) {{
   }});
 }}
 </script>""", height=0)
-if escrito:
+if escrito and escrito.strip():  # solo espacios = como si no escribiera nada
     estado.pendiente = {"texto": escrito}
 
 if estado.pendiente:
