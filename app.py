@@ -31,7 +31,8 @@ ENLACES_PIE = {
     "Comunidad": [("Servicios Estudiantiles", "https://www.upq.mx/ServiciosEstudiantiles/"),
                   ("Información Pública", "https://www.upq.mx/InformacionPublica/")],
 }
-# Temas de la pantalla de inicio y del menú "Temas": (intención, ícono, nombre corto, descripción).
+# Tarjetas de temas de la pantalla de inicio: (intención, ícono, nombre corto, descripción). El menú "Temas"
+# de la barra usa otra lista, "catalogo_temas" de config/asistente.json, con preguntas por subtema.
 # Nombre corto None = se usa bot.etiqueta(intención). Cada descripción resume lo que dice la respuesta
 # de bot.responder_intencion(intención, "") para ese tema; si cambia la respuesta, revisa la descripción.
 TEMAS = [
@@ -106,7 +107,7 @@ if "sugeridas" not in estado:
 
 
 def tema_elegido(intencion: str) -> None:
-    """Tarjeta o menú "Temas": responde la intención directo, igual que los botones del "¿Quisiste decir…?"."""
+    """Tarjeta de tema del inicio: responde la intención directo, igual que los botones del "¿Quisiste decir…?"."""
     estado.pendiente = {"intencion": intencion, "texto": ""}
 
 
@@ -122,10 +123,15 @@ with st.container(key="barra", horizontal=True, vertical_alignment="center", gap
         estado.sugerencia = None
         st.rerun()
     with st.popover("Temas", icon=":material/category:", type="tertiary", key="menu_temas"):
-        for intencion, icono, corto, _ in TEMAS:
-            if st.button(corto or bot.etiqueta(intencion), key=f"menu_tema_{intencion}", icon=icono,
-                         width="stretch"):
-                tema_elegido(intencion)
+        # Cada tema se despliega en subtemas con preguntas que el bot responde directo y en su tema
+        # (lo comprueba tests/test_catalogo_temas.py). Al tocar una, se manda al chat como si se escribiera.
+        for t, tema in enumerate(bot.config["catalogo_temas"]):
+            with st.expander(tema["tema"], icon=tema["icono"]):
+                for s, (subtema, preguntas) in enumerate(tema["subtemas"].items()):
+                    st.caption(subtema)
+                    for p, pregunta in enumerate(preguntas):
+                        if st.button(pregunta, key=f"menu_tema_{t}_{s}_{p}", width="stretch"):
+                            estado.pendiente = {"texto": pregunta}
     with st.popover("Contacto", icon=":material/call:", type="tertiary", key="menu_contacto"):
         st.markdown(contacto_upq(), unsafe_allow_html=True, anchors=False)
     with st.popover("Ajustes", icon=":material/settings:", type="tertiary", key="menu_ajustes"):
@@ -289,6 +295,14 @@ if (!win.__upqFocoListo) {{
     if (e.target.closest('[data-testid="stChatInput"]')) win.__upqSinFoco = false;
     else if (e.target.closest("button, label, input")) win.__upqSinFoco = true;
   }}, true);
+}}
+// Si llegó un mensaje nuevo (por ejemplo, una pregunta elegida en el menú "Temas"), se cierra el menú abierto
+// para que no tape la respuesta.
+if (win.__upqMensajes !== {len(estado.mensajes)}) {{
+  win.__upqMensajes = {len(estado.mensajes)};
+  if (doc.querySelector('[data-testid="stPopoverBody"]')) {{
+    doc.dispatchEvent(new KeyboardEvent("keydown", {{ key: "Escape", code: "Escape", keyCode: 27, bubbles: true }}));
+  }}
 }}
 if (barra && !win.__upqSinFoco) setTimeout(() => barra.focus(), 50);
 </script>""", height="content")
