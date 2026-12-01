@@ -2,7 +2,9 @@
 
 Uso: python scripts/evaluar_prueba.py data/prueba_adversarial.csv
 El CSV necesita las columnas texto e intencion_esperada ("fuera_de_alcance" o "guardrail" para las que
-no debe contestar). El registro de consultas se manda a una carpeta temporal para no ensuciar logs/.
+no debe contestar). Columna opcional fragmento_esperado: ids separados por | ("F001|F002"); también
+"herramienta" (respondió una herramienta) o "corta" (respuesta corta, sin fragmento). Vacía = no se mide.
+El registro de consultas se manda a una carpeta temporal para no ensuciar logs/.
 """
 import sys
 import tempfile
@@ -15,6 +17,30 @@ sys.path.insert(0, str(RAIZ))
 from src.chatbot import ChatbotUPQ  # noqa: E402
 
 NO_CONTESTAR = {"fuera_de_alcance", "guardrail"}
+HERRAMIENTA, CORTA = "herramienta", "corta"
+
+
+def fragmento_obtenido(resultado: dict) -> str:
+    """Qué dio la respuesta: el id del fragmento, "herramienta" o "corta"."""
+    if resultado.get("herramienta"):
+        return HERRAMIENTA
+    if resultado.get("fragmento"):
+        return resultado["fragmento"]["id"]
+    return CORTA
+
+
+def fragmento_correcto(esperado, obtenido: str) -> bool | None:
+    """True si lo obtenido es una de las opciones esperadas ("F001|F002"); None si no hay nada esperado."""
+    if not isinstance(esperado, str):
+        return None
+    opciones = {o.strip() for o in esperado.split("|") if o.strip()}
+    return obtenido in opciones if opciones else None
+
+
+def _acierto_fragmento(fila) -> bool | None:
+    """Fragmento correcto y en la intención correcta ("corta" en otra intención no es un acierto)."""
+    correcto = fragmento_correcto(fila.fragmento_esperado, fila.fragmento)
+    return None if correcto is None else bool(correcto and fila.prediccion == fila.intencion_esperada)
 
 
 def main(ruta):
@@ -29,6 +55,10 @@ def main(ruta):
     prueba["prediccion"] = [r["intencion"] for r in resultados]
     prueba["confianza"] = [round(r["confianza"] or 0, 2) for r in resultados]
     prueba["en_top3"] = [e in [i for i, _ in (r["top3"] or [])] for e, r in zip(prueba.intencion_esperada, resultados)]
+    con_fragmento = "fragmento_esperado" in prueba.columns
+    if con_fragmento:
+        prueba["fragmento"] = [fragmento_obtenido(r) for r in resultados]
+        prueba["fragmento_ok"] = [_acierto_fragmento(fila) for fila in prueba.itertuples()]
 
     validas = prueba[~prueba.intencion_esperada.isin(NO_CONTESTAR)]
     ajenas = prueba[prueba.intencion_esperada == "fuera_de_alcance"]
@@ -45,11 +75,18 @@ def main(ruta):
     print(f"Válidas en fallback: {(validas.nivel == 'fallback').sum()} ({(validas.nivel == 'fallback').mean():.0%})")
     print(f"Ajenas: rechazadas {(ajenas.nivel == 'fallback').sum()}, con aclaración {(ajenas.nivel == 'aclaracion').sum()}, "
           f"respondidas directo {(ajenas.nivel == 'respuesta').sum()} (de {len(ajenas)})")
+    if con_fragmento:
+        medibles = directas[directas.fragmento_ok.notna()]
+        print(f"Fragmento correcto en directas: {int(medibles.fragmento_ok.sum())} de {len(medibles)}")
 
     errores = prueba[(~prueba.intencion_esperada.isin(NO_CONTESTAR) & (prueba.prediccion != prueba.intencion_esperada))
                      | ((prueba.intencion_esperada == "fuera_de_alcance") & (prueba.nivel == "respuesta"))]
     print("\nCasos para el análisis de errores:")
     print(errores[["texto", "intencion_esperada", "prediccion", "confianza", "nivel"]].to_string(index=False))
+    if con_fragmento:
+        mal = directas[directas.fragmento_ok == False]  # noqa: E712 (la columna también tiene None)
+        print("\nDirectas con otro fragmento:")
+        print(mal[["texto", "fragmento_esperado", "fragmento"]].to_string(index=False))
 
 
 if __name__ == "__main__":

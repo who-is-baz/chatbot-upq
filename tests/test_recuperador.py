@@ -292,3 +292,52 @@ def test_estadias_de_una_carrera_dan_sus_estadias():
 
 def test_precio_de_la_credencial_da_f132():
     assert buscar("cuánto cuesta la credencial", "costos_pagos")[0].id == "F132"
+
+
+# ---------------------------------------------------------------- preguntas generales sin carrera nombrada
+@pytest.mark.parametrize("pregunta", ["qué licenciaturas tiene la upq", "qué maestrías tiene la upq",
+                                      "qué ingenierías tiene la upq"])
+def test_lista_general_de_carreras_da_f007(pregunta):
+    # Antes "licenciaturas" daba F069 (estadías de Administración): su título repite "Licenciatura".
+    assert buscar(pregunta, "oferta_educativa")[0].id == "F007"
+
+
+@pytest.mark.parametrize("pregunta", ["qué es el TSU", "qué significa TSU", "el tsu qué es"])
+def test_que_es_el_tsu_da_la_explicacion_general(pregunta):
+    # Antes daba el resumen de Mecatrónica (F011) o de IDIA (F010).
+    assert buscar(pregunta, "oferta_educativa")[0].id in {"F007", "F008"}
+
+
+def test_fragmentos_generales_de_carreras_no_tienen_alias():
+    # Un alias entre paréntesis en el título (p. ej. "(comercio)") vuelve "de carrera" a un fragmento general
+    # y lo esconde de las preguntas generales.
+    from src import recuperador
+    generales = {"F007", "F008", "F082", "F083", "F084"}
+    for i, alias in enumerate(recuperador._alias_de_fragmento):
+        if recuperador._df.at[i, "id"] in generales:
+            assert not alias, recuperador._df.at[i, "titulo"]
+
+
+# ---------------------------------------------------------------- títulos con las palabras que usa la gente
+@pytest.mark.parametrize("pregunta, intencion, esperado", [
+    ("correo de la universidad", "contacto_horarios", "F121"),   # antes F131
+    ("correo de admisiones", "contacto_horarios", "F121"),
+    ("correo electrónico de la upq", "contacto_horarios", "F121"),
+    ("cuánto tengo que pagar por cuatrimestre", "costos_pagos", "F085"),  # antes F086
+    ("qué es la UMA", "costos_pagos", "F085"),
+    ("¿Cuál es el proceso de admisión?", "admision", "F001"),    # antes F005
+    ("ya me admitieron, qué sigue", "admision", "F004"),
+    ("hay curso propedéutico para aspirantes", "admision", "F002"),
+    ("hay clases sabatinas", "oferta_educativa", "F083"),
+    ("cuánto descuenta la beca", "becas", "F090"),
+    ("si repruebo una materia qué pasa", "reinscripcion", "F099"),
+    ("hay examen extraordinario", "reinscripcion", "F099"),
+    ("cuántas NC puedo tener", "reinscripcion", "F097"),
+    ("qué eran la estancia 1 y la estancia 2", "estadias", "F104"),
+    ("es obligatorio el inglés", "ingles_idiomas", "F110"),
+    ("cómo entro al sistema integral", "servicios_escolares", "F130"),
+    ("cuándo fundaron la upq", "contacto_horarios", "F126"),
+    ("la upq es pública", "contacto_horarios", "F131"),
+])
+def test_titulos_enriquecidos(pregunta, intencion, esperado):
+    assert buscar(pregunta, intencion)[0].id == esperado
