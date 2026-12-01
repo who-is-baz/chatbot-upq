@@ -12,6 +12,8 @@ from src.sugeridas import siguiente_tanda
 
 RAIZ = Path(__file__).resolve().parent
 LOGO = RAIZ / "assets" / "img" / "institucion" / "logo_upq.svg"
+# Mascota grande de la pantalla de inicio. Poli no tiene ilustración grande: se usa su avatar redondo.
+MASCOTA_GRANDE = {"polo": RAIZ / "assets" / "img" / "institucion" / "mascota_polo.png"}
 # Redes oficiales de la UPQ: (nombre, enlace, ícono de Font Awesome Free en assets/img/redes/).
 REDES = [
     ("Facebook", "https://www.facebook.com/UPQoficial", "facebook-f"),
@@ -31,15 +33,30 @@ ENLACES_PIE = {
     "Comunidad": [("Servicios Estudiantiles", "https://www.upq.mx/ServiciosEstudiantiles/"),
                   ("Información Pública", "https://www.upq.mx/InformacionPublica/")],
 }
+# Temas de la pantalla de inicio y del menú "Temas": (intención, ícono, nombre corto, descripción).
+# Nombre corto None = se usa bot.etiqueta(intención). Cada descripción resume lo que dice la respuesta
+# de bot.responder_intencion(intención, "") para ese tema; si cambia la respuesta, revisa la descripción.
+TEMAS = [
+    ("admision", ":material/how_to_reg:", None, "Pre-registro, pago, documentos y exámenes de ingreso."),
+    ("oferta_educativa", ":material/school:", "Carreras", "Las 7 carreras, las 3 maestrías y sus modalidades."),
+    ("becas", ":material/workspace_premium:", None, "Exenciones de pago y beca por proyecto, de hasta el 100%."),
+    ("servicios_escolares", ":material/description:", None, "Constancias, kárdex y reposición de credencial."),
+    ("costos_pagos", ":material/payments:", None, "Cuotas en UMA y cómo pagar con la referencia del SII."),
+    ("ubicacion_transporte", ":material/directions_bus:", "Transporte",
+     "Dónde está la UPQ y sus 6 rutas de transporte escolar."),
+]
 
-st.set_page_config(page_title="Asistente UPQ", page_icon=str(LOGO))
-st.logo(str(LOGO), size="large")
+st.set_page_config(page_title="Asistente UPQ", page_icon=str(LOGO), layout="wide")
 st.markdown(f"<style>{(RAIZ / 'assets' / 'estilos.css').read_text(encoding='utf-8')}</style>",
             unsafe_allow_html=True)
 # El modo oscuro se carga después de los estilos normales para que los sobrescriba.
 if st.session_state.get("modo_oscuro"):
     st.markdown(f"<style>{(RAIZ / 'assets' / 'estilos_oscuro.css').read_text(encoding='utf-8')}</style>",
                 unsafe_allow_html=True)
+# Tamaño del texto (accesibilidad). El control vive en "Ajustes"; el estilo va aquí, fuera del menú,
+# para que se aplique aunque el menú esté cerrado.
+escala = {"A−": 90, "A": 100, "A+": 118}.get(st.session_state.get("tamano_texto") or "A", 100)
+st.markdown(f"<style>html {{ font-size: {escala}%; }}</style>", unsafe_allow_html=True)
 
 
 def iconos_redes() -> str:
@@ -53,12 +70,8 @@ def iconos_redes() -> str:
     return "".join(enlaces)
 
 
-st.markdown(f'<nav class="upq-redes" aria-label="Redes sociales de la UPQ">{iconos_redes()}</nav>',
-            unsafe_allow_html=True)
-
-
 def contacto_upq() -> str:
-    """Datos de contacto, enlaces oficiales y redes de la UPQ (versión compacta para el sidebar)."""
+    """Datos de contacto, enlaces oficiales y redes de la UPQ (contenido del menú "Contacto")."""
     secciones = "".join(
         f"<h5>{titulo}</h5><ul>"
         + "".join(f'<li><a href="{url}" target="_blank" rel="noopener">{texto}</a></li>' for texto, url in enlaces)
@@ -94,37 +107,43 @@ if "sugeridas" not in estado:
     estado.sugeridas, estado.sugeridas_vistas = siguiente_tanda(bot.config["preguntas_sugeridas"], [])
 
 
-# ---------------------------------------------------------------- barra lateral
-with st.sidebar:
-    st.header("Asistente UPQ")
-    st.markdown(f'<div class="upq-aviso">{AVISO}</div>', unsafe_allow_html=True)
-    st.caption("Respondo con información tomada de fuentes oficiales de la Universidad Politécnica de Querétaro. "
-               "No proceses datos personales: no escribas tu matrícula, CURP ni teléfono.")
-    mascotas = bot.config["mascotas"]
-    elegida = st.segmented_control("Mascota", list(mascotas), default=estado.mascota, key="selector_mascota",
-                                   format_func=lambda m: mascotas[m]["nombre"],
-                                   help="Elige quién te atiende. Cambia el avatar sin borrar la conversación.")
-    estado.mascota = elegida or estado.mascota
-    tamano = st.segmented_control("Tamaño del texto", ["A−", "A", "A+"], default="A", key="tamano_texto",
-                                  help="Accesibilidad: reduce o aumenta el texto de la página.")
-    escala = {"A−": 90, "A": 100, "A+": 118}.get(tamano or "A", 100)
-    st.markdown(f"<style>html {{ font-size: {escala}%; }}</style>", unsafe_allow_html=True)
-    st.toggle("Modo oscuro", key="modo_oscuro")
-    st.subheader("Preguntas sugeridas")
-    if st.button("🔄 Otras preguntas", key="otras_preguntas", help="Muestra otras 5 preguntas sin repetir"):
-        estado.sugeridas, estado.sugeridas_vistas = siguiente_tanda(
-            bot.config["preguntas_sugeridas"], estado.sugeridas_vistas)
-    with st.container(key="sugeridas_sidebar"):
-        for i, pregunta in enumerate(estado.sugeridas):
-            if st.button(pregunta, key=f"sugerida_{i}", use_container_width=True):
-                estado.pendiente = {"texto": pregunta}
-    if st.button("Borrar conversación", type="secondary"):
+def tema_elegido(intencion: str) -> None:
+    """Tarjeta o menú "Temas": responde la intención directo, igual que los botones del "¿Quisiste decir…?"."""
+    estado.pendiente = {"intencion": intencion, "texto": ""}
+
+
+logo_b64 = base64.b64encode(LOGO.read_bytes()).decode()
+
+# ---------------------------------------------------------------- barra superior
+with st.container(key="barra", horizontal=True, vertical_alignment="center", gap="small"):
+    st.markdown(f'<div class="upq-marca"><img src="data:image/svg+xml;base64,{logo_b64}" alt="Logo UPQ">'
+                '<span>Asistente UPQ</span></div>', unsafe_allow_html=True, width="content")
+    if st.button("Nueva conversación", key="nueva_conversacion", icon=":material/add:", type="tertiary",
+                 help="Borra la conversación y vuelve al inicio"):
         estado.mensajes, estado.pendiente, estado.ultima_intencion = [], None, None
         estado.sugerencia = None
         st.rerun()
-    with st.expander("Contacto y enlaces de la UPQ"):
-        st.markdown(contacto_upq(), unsafe_allow_html=True)
+    with st.popover("Temas", icon=":material/category:", type="tertiary", key="menu_temas"):
+        for intencion, icono, corto, _ in TEMAS:
+            if st.button(corto or bot.etiqueta(intencion), key=f"menu_tema_{intencion}", icon=icono,
+                         width="stretch"):
+                tema_elegido(intencion)
+    with st.popover("Contacto", icon=":material/call:", type="tertiary", key="menu_contacto"):
+        st.markdown(contacto_upq(), unsafe_allow_html=True, anchors=False)
+    with st.popover("Ajustes", icon=":material/settings:", type="tertiary", key="menu_ajustes"):
+        mascotas = bot.config["mascotas"]
+        elegida = st.segmented_control("Mascota", list(mascotas), default=estado.mascota, key="selector_mascota",
+                                       format_func=lambda m: mascotas[m]["nombre"],
+                                       help="Elige quién te atiende. Cambia el avatar sin borrar la conversación.")
+        estado.mascota = elegida or estado.mascota
+        st.segmented_control("Tamaño del texto", ["A−", "A", "A+"], default="A", key="tamano_texto",
+                             help="Accesibilidad: reduce o aumenta el texto de la página.")
+        st.toggle("Modo oscuro", key="modo_oscuro")
 
+with st.container(key="aviso"):
+    st.markdown(f":material/info: {AVISO}")
+st.caption("Respondo con información tomada de fuentes oficiales de la Universidad Politécnica de Querétaro. "
+           "No proceses datos personales: no escribas tu matrícula, CURP ni teléfono.")
 
 mascota = bot.config["mascotas"][estado.mascota]
 AVATARES = {"assistant": str(RAIZ / mascota["avatar"]), "user": ":material/person:"}
@@ -181,41 +200,64 @@ def mostrar_respuesta(idx: int, msg: dict) -> None:
                 estado.pendiente = {"intencion": intencion, "texto": msg.get("pregunta", "")}
 
 
-logo_b64 = base64.b64encode(LOGO.read_bytes()).decode()
-st.markdown(f"""
-<div class="upq-encabezado">
-  <img src="data:image/svg+xml;base64,{logo_b64}" alt="Logo UPQ">
-  <div>
-    <div class="upq-nombre">UNIVERSIDAD <span>POLITÉCNICA</span> DE QUERÉTARO</div>
-    <div class="upq-titulo">Asistente <span>UPQ</span></div>
-  </div>
-</div>
-""", unsafe_allow_html=True)
-with st.chat_message("assistant", avatar=AVATARES["assistant"]):
-    # El sonido de la mascota va solo en la bienvenida, nunca en las respuestas con información oficial.
-    st.markdown(bot.config["bienvenida_mascota"].format(nombre=mascota["nombre"], sonido=mascota["sonido"]))
-
-# Con la conversación vacía, las preguntas sugeridas también salen como tarjetas en el centro.
+# ---------------------------------------------------------------- inicio (conversación vacía)
 if not estado.mensajes:
-    with st.container(key="tarjetas"):
-        st.markdown('<p class="upq-tarjetas-titulo">¿No sabes por dónde empezar?</p>', unsafe_allow_html=True)
-        columnas = st.columns(2)
-        for i, pregunta in enumerate(estado.sugeridas):
-            if columnas[i % 2].button(pregunta, key=f"tarjeta_{i}", use_container_width=True):
-                estado.pendiente = {"texto": pregunta}
+    with st.container(key="inicio"):
+        izquierda, derecha = st.columns([5, 7], gap="large", vertical_alignment="center")
+        with izquierda:
+            with st.container(key="globo"):
+                # El sonido de la mascota va solo en la bienvenida, nunca en las respuestas con información oficial.
+                st.markdown(bot.config["bienvenida_mascota"].format(nombre=mascota["nombre"],
+                                                                    sonido=mascota["sonido"]))
+            with st.container(key=f"mascota_{estado.mascota}"):
+                grande = MASCOTA_GRANDE.get(estado.mascota)
+                # Poli solo tiene su avatar (160 px): se muestra a su tamaño real, sin agrandarlo.
+                st.image(str(grande or RAIZ / mascota["avatar"]), width=220 if grande else "content",
+                         alt=f"{mascota['nombre']}, mascota de la UPQ")
+        with derecha:
+            st.markdown('<h1 class="upq-titulo">Asistente <span>UPQ</span></h1>'
+                        '<p class="upq-lema">Información oficial de la Universidad Politécnica de Querétaro, '
+                        'a una pregunta de distancia.</p>'
+                        '<p class="upq-etiqueta">Explora por tema</p>', unsafe_allow_html=True, anchors=False)
+            # Rejilla de 3x2 (2 columnas en celular); el acomodo lo hace el CSS de .st-key-tarjetas.
+            with st.container(key="tarjetas", horizontal=True):
+                for intencion, icono, corto, descripcion in TEMAS:
+                    nombre = corto or bot.etiqueta(intencion)
+                    # Etiqueta en dos renglones: el nombre en negritas y la descripción debajo.
+                    if st.button(f"**{nombre}**  \n{descripcion}", key=f"tema_{intencion}", icon=icono,
+                                 width="stretch", wrap=True):
+                        tema_elegido(intencion)
+            with st.container(key="chips", horizontal=True, gap="small"):
+                for i, pregunta in enumerate(estado.sugeridas):
+                    if st.button(pregunta, key=f"sugerida_{i}"):
+                        estado.pendiente = {"texto": pregunta}
+                if st.button("Otras preguntas", key="otras_preguntas", icon=":material/refresh:", type="tertiary",
+                             help="Muestra otras 5 preguntas sin repetir"):
+                    estado.sugeridas, estado.sugeridas_vistas = siguiente_tanda(
+                        bot.config["preguntas_sugeridas"], estado.sugeridas_vistas)
+                    st.rerun()
 
-for idx, msg in enumerate(estado.mensajes):
-    rol = "user" if msg["rol"] == "usuario" else "assistant"
-    with st.chat_message(rol, avatar=AVATARES[rol]):
-        if msg["rol"] == "usuario":
-            st.markdown(msg["texto"])
-        else:
-            mostrar_respuesta(idx, msg)
+# ---------------------------------------------------------------- conversación
+with st.container(key="chat"):
+    for idx, msg in enumerate(estado.mensajes):
+        rol = "user" if msg["rol"] == "usuario" else "assistant"
+        with st.chat_message(rol, avatar=AVATARES[rol]):
+            if msg["rol"] == "usuario":
+                st.markdown(msg["texto"])
+            else:
+                mostrar_respuesta(idx, msg)
 
 
 # ---------------------------------------------------------------- entrada
 placeholder = f"{estado.sugerencia}   (Tab para usarla)" if estado.sugerencia else "Escribe tu pregunta…"
-escrito = st.chat_input(placeholder)
+if estado.mensajes:
+    # Con conversación, la caja va abajo (Streamlit baja solo hasta la última respuesta).
+    escrito = st.chat_input(placeholder)
+else:
+    # En el inicio va dentro de la página (el CSS la fija abajo): con la caja en la parte de abajo de
+    # Streamlit la página se desplazaría sola hasta el final y taparía el título y las tarjetas.
+    with st.container(key="entrada_inicio"):
+        escrito = st.chat_input(placeholder)
 # Tab copia la sugerencia a la barra cuando está vacía. Streamlit no lo trae: el script asigna el valor
 # con el setter nativo del textarea y dispara "input" para que React lo registre.
 st.iframe(f"""<script>
@@ -236,7 +278,7 @@ if (barra && !barra.dataset.upqTab) {{
   }});
 }}
 // Después de cada respuesta el cursor regresa a la barra, salvo que el último clic fuera en un botón
-// (aclaración, sidebar, modo oscuro). Clic o envío desde la barra lo vuelve a activar.
+// (aclaración, barra superior, modo oscuro). Clic o envío desde la barra lo vuelve a activar.
 if (!win.__upqFocoListo) {{
   win.__upqFocoListo = true;
   doc.addEventListener("pointerdown", (e) => {{

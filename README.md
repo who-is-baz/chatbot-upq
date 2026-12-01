@@ -239,15 +239,19 @@ La interfaz (`app.py`, Streamlit) sigue la identidad visual de [upq.mx](https://
   `#002D72` del sitio). El azul se ajusta en `--upq-azul` (`assets/estilos.css`) y en `.streamlit/config.toml`.
 - **Tipografías** de Google Fonts: Nunito Sans (la misma del sitio) para el texto y Barlow Condensed
   ExtraBold itálica para los títulos.
-- **Encabezado** con el logo y "UNIVERSIDAD **POLITÉCNICA** DE QUERÉTARO" y barra flotante de redes; en el sidebar,
-  un desplegable con contacto, enlaces oficiales y redes.
+- **Sin sidebar:** una barra superior azul fija con el logo y cuatro opciones: **Nueva conversación** (borra la
+  conversación y vuelve al inicio), **Temas** (las 6 categorías, también durante la conversación), **Contacto**
+  (dirección, teléfono, enlaces oficiales y redes) y **Ajustes** (mascota Polo o Poli, tamaño del texto y modo
+  oscuro). En pantallas angostas las opciones muestran solo su ícono.
+- **Inicio:** la mascota saluda en un globo y al lado hay **tarjetas por tema** (Admisión, Carreras, Becas, Trámites
+  escolares, Costos y pagos y Transporte) que responden el tema directo, más preguntas sugeridas como chips.
+  Al empezar a conversar el inicio desaparece y el chat ocupa el centro de la pantalla.
 - **Cada respuesta** muestra la imagen del fragmento (si la tiene), la fuente oficial como enlace y su vigencia.
-- **Preguntas sugeridas** como tarjetas, elección de mascota (Polo o Poli), control de tamaño de texto y modo oscuro.
-- Los estilos viven en `assets/estilos.css`; los íconos de redes son de Font Awesome Free (CC BY 4.0),
-  guardados en `assets/img/redes/` para que funcionen sin internet.
+- Los estilos viven en `assets/estilos.css` (y `assets/estilos_oscuro.css` para el modo oscuro); los íconos de
+  redes son de Font Awesome Free (CC BY 4.0), guardados en `assets/img/redes/` para que funcionen sin internet.
 
 > **Aviso:** proyecto escolar de Fundamentos de IA. No es un canal oficial de la UPQ; la interfaz lo
-> indica arriba del sidebar.
+> indica en una franja fija debajo de la barra superior.
 
 | Respuesta con imagen y fuente oficial | Celular (herramienta de contacto) |
 |---|---|

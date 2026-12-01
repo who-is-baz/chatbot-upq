@@ -1,26 +1,377 @@
 /* Estilos del Asistente UPQ. Rojo de la hoja de estilos de upq.mx; azul oscurecido para más contraste.
-   Para ajustar el azul basta con cambiar --upq-azul (y el mismo valor en .streamlit/config.toml). */
+   Para ajustar el azul basta con cambiar --upq-azul (y el mismo valor en .streamlit/config.toml).
+   Los estilos se anclan a las claves de los contenedores de app.py: st.container(key="x") -> .st-key-x. */
 :root {
   --upq-azul: #001F4D;
   --upq-azul-claro: #EEF2F8;
-  --upq-azul-trans: color-mix(in srgb, var(--upq-azul) 85%, transparent);
   --upq-rojo: #BA0C2F;
+  --upq-rojo-hover: #9E0A28;
   --upq-texto: #1F2937;
+  --upq-texto-suave: #5B6472;
   --upq-sombra: 0 2px 10px color-mix(in srgb, var(--upq-azul) 12%, transparent);
+  --upq-barra: 64px;           /* alto de la barra superior */
+  --upq-ancho-chat: 780px;     /* ancho máximo de la conversación y de la caja de pregunta */
+  /* Tarjetas y chips: tenues, sin bordes gruesos. */
+  --upq-tarjeta-fondo: #FFFFFF;
+  --upq-tarjeta-borde: #E3E8F1;
+  --upq-tarjeta-borde-hover: #C7D3E6;
+  --upq-tarjeta-sombra: 0 1px 3px color-mix(in srgb, var(--upq-azul) 5%, transparent),
+                        0 4px 14px color-mix(in srgb, var(--upq-azul) 5%, transparent);
+  --upq-tarjeta-sombra-hover: 0 2px 6px color-mix(in srgb, var(--upq-azul) 7%, transparent),
+                              0 8px 22px color-mix(in srgb, var(--upq-azul) 8%, transparent);
+  --upq-icono-fondo: #EEF2F8;
+  --upq-icono-fondo-hover: #DCE5F3;
+  --upq-chip-borde: #D6DEEA;
+  --upq-aviso-fondo: #E3EBF7;
+  --upq-globo-fondo: #FFFFFF;
+  --upq-fondo: #FFFFFF;        /* fondo de la página (mismo que backgroundColor de config.toml) */
+  --upq-entrada-fondo: #FFFFFF;
+  --upq-entrada-sombra: 0 4px 18px rgba(0, 31, 77, .10);
+  --upq-anillo: var(--upq-azul);  /* anillo de foco de la caja de pregunta */
 }
 
-/* Barra superior de Streamlit casi opaca: el logo no se encima con el texto al hacer scroll. */
-header[data-testid="stHeader"] {
-  background: rgba(255, 255, 255, .96);
-  box-shadow: 0 1px 6px color-mix(in srgb, var(--upq-azul) 10%, transparent);
+/* ---------------------------------------------------------------- estructura general */
+/* Sin header nativo ni sidebar: la barra superior propia los reemplaza. */
+header[data-testid="stHeader"] { display: none; }
+[data-testid="stMainBlockContainer"] {
+  max-width: 1140px;
+  padding: var(--upq-barra) 2rem 2rem;
 }
+/* Los <style> inyectados con st.markdown no ocupan lugar (el CSS sigue aplicándose). */
+[data-testid="stElementContainer"]:has(> .stMarkdown style) { display: none; }
+
+/* ---------------------------------------------------------------- barra superior */
+[data-testid="stLayoutWrapper"]:has(> .st-key-barra) { display: contents; }
+.st-key-barra {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 999991;             /* encima del header nativo (999990) */
+  height: var(--upq-barra);
+  padding: 0 24px;
+  flex-wrap: nowrap;
+  gap: 4px;
+  background: var(--upq-azul);
+  box-shadow: 0 1px 8px color-mix(in srgb, var(--upq-azul) 25%, transparent);
+}
+.upq-marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 18px;
+  white-space: nowrap;
+}
+/* El logo no se distingue sobre el azul: va sobre un círculo blanco. */
+.upq-marca img {
+  width: 36px;
+  height: 36px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  flex-shrink: 0;
+}
+.upq-marca span {
+  font-family: "Barlow Condensed", "Nunito Sans", sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #FFFFFF;
+}
+/* Opciones de la barra: texto blanco, sin bordes, fondo tenue al pasar el mouse. */
+.st-key-barra :is(.stButton button, [data-testid="stPopoverButton"]) {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #FFFFFF;
+  transition: background .15s;
+}
+.st-key-barra :is(.stButton button, [data-testid="stPopoverButton"]):hover,
+.st-key-barra [data-testid="stPopoverButton"][aria-expanded="true"] { background: rgba(255, 255, 255, .12); color: #FFFFFF; }
+/* Foco: anillo blanco (el rojo de Streamlit casi no se ve sobre el azul). */
+.st-key-barra :is(.stButton button, [data-testid="stPopoverButton"]):focus { box-shadow: none; }
+.st-key-barra :is(.stButton button, [data-testid="stPopoverButton"]):focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; box-shadow: none; }
+.st-key-barra button p { font-weight: 700; color: #FFFFFF; }
+.st-key-barra [data-testid="stIconMaterial"] { color: #FFFFFF; }
+.st-key-menu_ajustes { margin-left: auto; }   /* "Ajustes" a la derecha */
+/* Cortes de la barra como consulta de contenedor: aquí rem sigue al tamaño del texto (A−/A/A+), así que
+   con A+ los textos se esconden antes y la barra nunca se desborda. El contenedor mide la ventana menos
+   28 px de padding: calc(292px + 25rem) = ventana de 720 px con "A". */
+.st-key-barra { container: barra / inline-size; }
+@media (max-width: 900px) { .st-key-barra { padding: 0 14px; gap: 0; } }
+@media (max-width: 640px) { .st-key-barra { padding: 0 10px; } }
+@container barra (max-width: calc(380px + 32rem)) {
+  .upq-marca { margin-right: 10px; }
+}
+@container barra (max-width: calc(292px + 25rem)) {
+  /* Íconos juntos a la derecha: el espacio libre va después del logo. */
+  .st-key-barra > [data-testid="stElementContainer"]:first-child { margin-right: auto; }
+  .upq-marca { margin-right: 0; gap: 8px; }
+  .upq-marca span { font-size: 1.25rem; }
+  .st-key-menu_ajustes { margin-left: 0; }
+  .st-key-barra :is(.stButton button, [data-testid="stPopoverButton"]) { padding: 6px 9px; }
+  /* Solo el ícono: el texto queda oculto a la vista pero el lector de pantalla lo sigue leyendo. */
+  .st-key-barra button [data-testid="stMarkdownContainer"] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .st-key-barra [data-testid="stPopoverButton"] > div > div:last-child { display: none; }  /* flecha */
+}
+
+/* ---------------------------------------------------------------- menús de la barra (popovers) */
+[data-testid="stPopoverBody"] { border-radius: 12px; }
+/* Temas: una lista de opciones, no botones con borde. */
+[class*="st-key-menu_tema_"] .stButton > button {
+  justify-content: flex-start;
+  border: none;
+  background: transparent;
+  color: var(--upq-azul);
+  transition: background .15s;
+}
+[class*="st-key-menu_tema_"] .stButton > button:hover { background: var(--upq-azul-claro); color: var(--upq-azul); }
+[class*="st-key-menu_tema_"] .stButton > button > div { width: 100%; justify-content: flex-start; }
+[class*="st-key-menu_tema_"] [data-testid="stIconMaterial"] { color: var(--upq-azul); }
+[data-testid="stPopoverBody"] [data-testid="stVerticalBlock"]:has(> [class*="st-key-menu_tema_"]) { gap: 2px; }
+
+/* ---------------------------------------------------------------- franja de aviso */
+[data-testid="stLayoutWrapper"]:has(> .st-key-aviso) {
+  position: sticky;
+  top: var(--upq-barra);
+  z-index: 999;
+}
+.st-key-aviso {
+  background: var(--upq-aviso-fondo);
+  /* El fondo llega a los dos bordes de la ventana sin crear scroll horizontal. */
+  box-shadow: 0 0 0 100vmax var(--upq-aviso-fondo);
+  clip-path: inset(0 -100vmax);
+}
+.st-key-aviso p {
+  margin: 0;
+  padding: 8px 0;
+  text-align: center;
+  color: var(--upq-azul);
+  font-size: .844rem;          /* 13.5 px con el tamaño normal */
+}
+/* Streamlit le pone -16 px abajo al texto; sin esto el recorte del fondo corta el último renglón. */
+.st-key-aviso [data-testid="stMarkdownContainer"],
+.st-key-globo [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
+.st-key-aviso a { color: var(--upq-azul) !important; font-weight: 700; }
+.st-key-aviso [data-testid="stIconMaterial"], .st-key-aviso span[role="img"] { color: var(--upq-azul); vertical-align: -3px; }
+/* Leyenda de datos personales, pequeña y centrada debajo del aviso. */
+[data-testid="stLayoutWrapper"]:has(> .st-key-aviso) + [data-testid="stElementContainer"] [data-testid="stCaptionContainer"] {
+  text-align: center;
+  max-width: var(--upq-ancho-chat);
+  margin: 0 auto;
+}
+
+/* ---------------------------------------------------------------- inicio (conversación vacía) */
+.st-key-inicio { padding-top: .5rem; }
+/* Globo de la bienvenida con su piquito hacia la mascota. */
+.st-key-globo {
+  position: relative;
+  padding: 16px 20px;
+  border: 1px solid var(--upq-tarjeta-borde);
+  border-radius: 18px;
+  background: var(--upq-globo-fondo);
+  box-shadow: var(--upq-tarjeta-sombra);
+  overflow: visible;
+}
+.st-key-globo::after {
+  content: "";
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  background: var(--upq-globo-fondo);
+  border-right: 1px solid var(--upq-tarjeta-borde);
+  border-bottom: 1px solid var(--upq-tarjeta-borde);
+  transform: translateX(-50%) rotate(45deg);
+}
+.st-key-globo p { margin: 0; color: var(--upq-texto); }
+.st-key-mascota_polo, .st-key-mascota_poli { align-items: center; padding-top: 6px; }
+.st-key-mascota_poli img { border-radius: 50%; }
+/* En celular la mascota va chica a la izquierda del globo, y el piquito apunta hacia ella. */
+@media (max-width: 640px) {
+  .st-key-inicio [data-testid="stColumn"]:first-child > [data-testid="stVerticalBlock"] {
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 14px;
+  }
+  .st-key-mascota_polo, .st-key-mascota_poli { padding-top: 0; }
+  /* Cada contenedor va dentro de un stLayoutWrapper: ese es el que se reparte el ancho. */
+  .st-key-inicio [data-testid="stLayoutWrapper"]:has(> [class*="st-key-mascota_"]) { flex: 0 0 auto; width: auto; }
+  .st-key-inicio [data-testid="stLayoutWrapper"]:has(> .st-key-globo) { flex: 1 1 0; min-width: 0; }
+  /* st.image pone el ancho en línea: hace falta !important para achicarla. */
+  .st-key-mascota_polo img { width: 72px !important; }
+  .st-key-mascota_poli img { width: 72px !important; height: 72px; }
+  .st-key-globo { flex: 1; padding: 12px 14px; }
+  .st-key-globo p { font-size: .9rem; }
+  .st-key-globo::after {
+    bottom: auto;
+    top: 50%;
+    left: -9px;
+    border-right: none;
+    border-left: 1px solid var(--upq-tarjeta-borde);
+    transform: translateY(-50%) rotate(45deg);
+  }
+}
+/* Sin botón de pantalla completa sobre la mascota. */
+.st-key-inicio [data-testid="stElementToolbar"] { display: none; }
+
+[data-testid="stMarkdownContainer"] .upq-titulo {
+  margin: 0;
+  padding: 0;
+  font-family: "Barlow Condensed", "Nunito Sans", sans-serif;
+  font-style: italic;
+  font-weight: 800;
+  font-size: 3.6rem;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--upq-azul);
+}
+[data-testid="stMarkdownContainer"] .upq-titulo span span { color: var(--upq-rojo); }
+.upq-lema { margin: 10px 0 18px; color: var(--upq-texto-suave); font-size: 1.05rem; }
+.upq-etiqueta {
+  margin: 0 0 2px;
+  color: var(--upq-azul);
+  font-size: .8rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+@media (max-width: 640px) {
+  [data-testid="stMarkdownContainer"] .upq-titulo { font-size: 2.6rem; }
+}
+
+/* Tarjetas por tema: rejilla de 3 columnas (2 en celular), todas del mismo alto. */
+.st-key-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.st-key-tarjetas > [data-testid="stElementContainer"],
+.st-key-tarjetas .stButton { width: 100%; height: 100%; }
+@media (max-width: 1000px) {
+  .st-key-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+/* Cada tarjeta: fondo blanco, borde fino, ícono en círculo claro. El hover no se pone rojo. */
+.st-key-tarjetas .stButton > button {
+  align-items: flex-start;
+  justify-content: flex-start;
+  height: 100%;
+  min-height: 136px;
+  padding: 16px;
+  border: 1px solid var(--upq-tarjeta-borde);
+  border-radius: 14px;
+  background: var(--upq-tarjeta-fondo);
+  box-shadow: var(--upq-tarjeta-sombra);
+  color: var(--upq-azul);
+  text-align: left;
+  transition: transform .18s, border-color .18s, box-shadow .18s;
+}
+.st-key-tarjetas .stButton > button:hover,
+.st-key-tarjetas .stButton > button:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--upq-tarjeta-borde-hover);
+  background: var(--upq-tarjeta-fondo);
+  box-shadow: var(--upq-tarjeta-sombra-hover);
+  color: var(--upq-azul);
+}
+.st-key-tarjetas .stButton > button > div { width: 100%; justify-content: flex-start; }
+.st-key-tarjetas .stButton > button > div > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.st-key-tarjetas .stButton > button > div > span > span:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--upq-icono-fondo);
+  transition: background .18s;
+}
+.st-key-tarjetas .stButton > button:hover > div > span > span:first-child { background: var(--upq-icono-fondo-hover); }
+.st-key-tarjetas [data-testid="stIconMaterial"] { font-size: 22px; color: var(--upq-azul); }
+.st-key-tarjetas .stButton p {
+  margin: 0;
+  text-align: left;
+  font-size: .8125rem;         /* 13 px */
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--upq-texto-suave);
+}
+.st-key-tarjetas .stButton p strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 1rem;             /* 16 px */
+  font-weight: 700;
+  color: var(--upq-azul);
+}
+.st-key-tarjetas .stButton p br { display: none; }
+@media (max-width: 640px) {
+  .st-key-tarjetas .stButton > button { min-height: 0; padding: 14px 12px; }
+}
+
+/* Chips de preguntas sugeridas. */
+.st-key-chips { padding-top: 6px; }
+.st-key-chips [class*="st-key-sugerida_"] .stButton > button {
+  min-height: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--upq-chip-borde);
+  border-radius: 999px;
+  background: var(--upq-tarjeta-fondo);
+  color: var(--upq-azul);
+  transition: background .15s;
+}
+.st-key-chips [class*="st-key-sugerida_"] .stButton > button:hover {
+  border-color: var(--upq-chip-borde);
+  background: var(--upq-azul-claro);
+  color: var(--upq-azul);
+}
+.st-key-chips [class*="st-key-sugerida_"] .stButton p { font-size: .875rem; font-weight: 600; }
+/* "Otras preguntas": discreto, sin borde. */
+.st-key-otras_preguntas .stButton button {
+  min-height: 0;
+  padding: 6px 8px;
+  border: none;
+  background: transparent;
+  color: var(--upq-texto-suave);
+}
+.st-key-otras_preguntas .stButton button:hover { background: transparent; color: var(--upq-azul); text-decoration: underline; }
+.st-key-otras_preguntas .stButton p { font-size: .875rem; }
+
+/* Foco con teclado: el mismo anillo que la caja de pregunta. */
+.st-key-tarjetas .stButton > button:focus-visible,
+.st-key-chips .stButton button:focus-visible,
+[class*="st-key-menu_tema_"] .stButton > button:focus-visible {
+  outline: 2px solid var(--upq-anillo);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- conversación */
+.st-key-chat { max-width: var(--upq-ancho-chat); margin: 0 auto; padding-top: 1rem; }
 
 /* ---------------------------------------------------------------- burbujas de chat */
 [data-testid="stChatMessage"] {
   border-radius: 14px;
   padding: 14px 18px;
   margin-bottom: 10px;
+  animation: upq-aparece .18s ease-out;
 }
+@keyframes upq-aparece { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 /* Asistente: tarjeta blanca con franja roja a la izquierda. */
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarAssistant"]),
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarImage"]) {
@@ -42,7 +393,7 @@ header[data-testid="stHeader"] {
 [data-testid="stChatMessageAvatarImage"] { width: 2.6rem; height: 2.6rem; border-radius: 50%; }
 [data-testid="stChatMessageAvatarCustom"] { background: var(--upq-rojo); color: #FFFFFF; border-radius: 50%; }
 
-/* ---------------------------------------------------------------- botones */
+/* ---------------------------------------------------------------- botones de la conversación */
 .stButton > button {
   border-radius: 8px;
   border: 1.5px solid var(--upq-azul);
@@ -56,98 +407,67 @@ header[data-testid="stHeader"] {
   color: #FFFFFF;
 }
 
-/* ---------------------------------------------------------------- caja de texto */
-[data-testid="stChatInput"] {
-  border: 2px solid var(--upq-azul);
-  border-radius: 12px;
-}
-[data-testid="stChatInput"]:focus-within { border-color: var(--upq-rojo); }
-
-/* ---------------------------------------------------------------- sidebar */
-[data-testid="stSidebar"] .stButton > button {
-  border-color: rgba(255, 255, 255, .55);
-  color: #FFFFFF;
-  background: transparent;
-}
-[data-testid="stSidebar"] .stButton > button:hover {
-  background: var(--upq-rojo);
-  border-color: var(--upq-rojo);
-}
-
-/* ---------------------------------------------------------------- encabezado */
-.upq-encabezado {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 6px 0 18px;
-  margin-bottom: 18px;
-  border-bottom: 3px solid var(--upq-azul);
-}
-.upq-encabezado img { width: 86px; height: 86px; flex-shrink: 0; }
-.upq-nombre {
-  color: var(--upq-azul);
-  font-weight: 800;
-  font-size: 1.05rem;
-  letter-spacing: .06em;
-}
-.upq-nombre span { color: var(--upq-rojo); }
-.upq-titulo {
-  font-family: "Barlow Condensed", "Nunito Sans", sans-serif;
-  font-style: italic;
-  font-weight: 800;
-  font-size: 2.6rem;
-  line-height: 1;
-  text-transform: uppercase;
-  color: var(--upq-azul);
-}
-.upq-titulo span { color: var(--upq-rojo); }
-@media (max-width: 640px) {
-  .upq-encabezado img { width: 60px; height: 60px; }
-  .upq-nombre { font-size: .8rem; }
-  .upq-titulo { font-size: 2rem; }
-}
-
-/* ---------------------------------------------------------------- barra flotante de redes */
-.upq-redes {
-  position: fixed;
-  right: 0;
-  top: 32%;
-  z-index: 1000;
+/* ---------------------------------------------------------------- caja de pregunta */
+/* En el inicio la caja está dentro de la página: se empuja al fondo y se queda fija abajo al desplazar. */
+[data-testid="stMainBlockContainer"]:has(.st-key-entrada_inicio) {
   display: flex;
   flex-direction: column;
-  background: var(--upq-azul-trans);
-  border-radius: 10px 0 0 10px;
-  box-shadow: var(--upq-sombra);
-  overflow: hidden;
+  min-height: 100dvh;
 }
-.upq-redes a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 46px;
-  height: 46px;
-  color: #FFFFFF !important;
-  transition: background .2s;
+[data-testid="stMainBlockContainer"]:has(.st-key-entrada_inicio) > [data-testid="stVerticalBlock"] { flex: 1; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-entrada_inicio) {
+  position: sticky;
+  bottom: 0;
+  z-index: 99;
+  margin-top: auto;
+  padding: 16px 0 24px;
+  background: linear-gradient(to bottom, transparent, var(--upq-fondo) 16px);
 }
-.upq-redes a:hover { background: var(--upq-rojo); }
-.upq-redes svg { width: 20px; height: 20px; }
-@media (max-width: 900px) { .upq-redes { display: none; } }
+.st-key-entrada_inicio { width: 100%; max-width: var(--upq-ancho-chat); margin: 0 auto; }
+[data-testid="stBottomBlockContainer"] {
+  max-width: calc(var(--upq-ancho-chat) + 4rem);
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+/* Píldora blanca sin borde en reposo, con sombra suave. */
+[data-testid="stChatInput"] > div {
+  border: none;
+  border-radius: 30px;
+  background: var(--upq-entrada-fondo);
+  box-shadow: var(--upq-entrada-sombra);
+  padding: 4px 6px 4px 12px;
+}
+/* Foco visible: anillo azul de 2 px con separación. */
+[data-testid="stChatInput"] > div:focus-within { outline: 2px solid var(--upq-anillo); outline-offset: 3px; }
+/* Botón de enviar: círculo rojo con flecha blanca. */
+[data-testid="stChatInputSubmitButton"] {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--upq-rojo);
+  color: #FFFFFF;
+  transition: background .15s;
+}
+[data-testid="stChatInputSubmitButton"]:hover:not(:disabled) { background: var(--upq-rojo-hover); color: #FFFFFF; }
+[data-testid="stChatInputSubmitButton"]:disabled { background: var(--upq-rojo); color: #FFFFFF; opacity: .55; }
+[data-testid="stChatInputSubmitButton"] svg { color: #FFFFFF; fill: #FFFFFF; }
 
-/* ---------------------------------------------------------------- contacto y enlaces (sidebar) */
-.upq-contacto p { margin: 0 0 4px; font-size: .85rem; color: #DCE3EF; }
+/* ---------------------------------------------------------------- contacto y enlaces (menú "Contacto") */
+.upq-contacto { min-width: 240px; }
+.upq-contacto p { margin: 0 0 4px; font-size: .85rem; color: var(--upq-texto); }
 .upq-contacto h5 {
   margin: 12px 0 6px;
-  padding-bottom: 4px;
+  padding: 0 0 4px;
   border-bottom: 2px solid var(--upq-rojo);
   width: fit-content;
-  color: #FFFFFF;
+  color: var(--upq-azul);
   font-size: .8rem;
   font-weight: 800;
   text-transform: uppercase;
 }
 .upq-contacto ul { list-style: none; margin: 0; padding: 0; }
 .upq-contacto li { margin: 0 0 4px; font-size: .85rem; }
-.upq-contacto a { color: #FFFFFF !important; text-decoration: none; }
+.upq-contacto a { color: var(--upq-azul) !important; text-decoration: none; }
 .upq-contacto a:hover { text-decoration: underline; }
 .upq-contacto-redes { display: flex; flex-wrap: wrap; gap: 6px; }
 .upq-contacto-redes a {
@@ -157,9 +477,10 @@ header[data-testid="stHeader"] {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, .14);
+  background: var(--upq-azul-claro);
+  transition: background .15s, color .15s;
 }
-.upq-contacto-redes a:hover { background: var(--upq-rojo); text-decoration: none; }
+.upq-contacto-redes a:hover { background: var(--upq-azul); color: #FFFFFF !important; text-decoration: none; }
 .upq-contacto-redes svg { width: 14px; height: 14px; }
 
 /* ---------------------------------------------------------------- fuente e imagen de cada respuesta */
@@ -181,87 +502,6 @@ header[data-testid="stHeader"] {
   object-fit: contain;
 }
 
-/* ---------------------------------------------------------------- preguntas sugeridas como tarjetas */
-.upq-tarjetas-titulo {
-  margin: 8px 0 4px;
-  font-family: "Barlow Condensed", "Nunito Sans", sans-serif;
-  font-style: italic;
-  font-weight: 800;
-  font-size: 1.4rem;
-  text-transform: uppercase;
-  color: var(--upq-azul);
-}
-.st-key-tarjetas .stButton > button {
-  min-height: 64px;
-  justify-content: flex-start;
-  text-align: left;
-  padding: 12px 18px;
-  background: #FFFFFF;
-  border: 1px solid #D6DEEA;
-  border-left: 5px solid var(--upq-rojo);
-  border-radius: 10px;
-  box-shadow: var(--upq-sombra);
-  color: var(--upq-azul);
-}
-.st-key-tarjetas .stButton > button:hover {
-  background: var(--upq-azul);
-  border-color: var(--upq-azul);
-  border-left-color: var(--upq-rojo);
-  color: #FFFFFF;
-}
-.st-key-sugeridas_sidebar .stButton > button {
-  justify-content: flex-start;
-  text-align: left;
-  background: #FFFFFF;
-  border: none;
-  border-left: 4px solid var(--upq-rojo);
-  color: var(--upq-azul);
-}
-.st-key-sugeridas_sidebar .stButton > button:hover {
-  background: var(--upq-rojo);
-  color: #FFFFFF;
-}
-.st-key-tarjetas .stButton > button > div,
-.st-key-sugeridas_sidebar .stButton > button > div { width: 100%; justify-content: flex-start; }
-.st-key-tarjetas .stButton p,
-.st-key-sugeridas_sidebar .stButton p { text-align: left; }
-
-/* ---------------------------------------------------------------- aviso de proyecto escolar */
-.upq-aviso {
-  margin: 4px 0 10px;
-  padding: 10px 12px;
-  border-left: 4px solid var(--upq-rojo);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, .12);
-  color: #FFFFFF;
-  font-size: .82rem;
-  font-weight: 700;
-}
-
-/* ---------------------------------------------------------------- accesibilidad: tamaño del texto */
-/* Solo los botones de opción (tienen aria-checked); el ícono de ayuda queda igual. */
-[data-testid="stSidebar"] [data-testid="stButtonGroup"] button[aria-checked] {
-  background: #FFFFFF;
-  color: var(--upq-azul);
-  font-weight: 800;
-}
-[data-testid="stSidebar"] [data-testid="stButtonGroup"] button[aria-checked="true"] {
-  background: var(--upq-rojo);
-  color: #FFFFFF;
-}
-
-/* ---------------------------------------------------------------- botón "Otras preguntas" */
-.st-key-otras_preguntas button {
-  padding: 2px 10px;
-  min-height: 0;
-  border-color: rgba(255, 255, 255, .55) !important;
-  font-size: .8rem;
-  white-space: nowrap;
-}
-[data-testid="stSidebar"] [data-testid="stButtonGroup"] button[aria-checked="true"]:hover,
-[data-testid="stSidebar"] [data-testid="stButtonGroup"] button[aria-checked="true"]:focus { color: #FFFFFF; background: var(--upq-rojo); }
-[data-testid="stSidebar"] [data-testid="stButtonGroup"] button[aria-checked="false"]:hover { color: var(--upq-rojo); }
-
 /* ---------------------------------------------------------------- imagen en grande */
 [class*="st-key-ampliar_"] button {
   min-height: 0;
@@ -271,7 +511,8 @@ header[data-testid="stHeader"] {
 [data-testid="stDialog"] [data-testid="stImage"] img { max-height: 80vh; object-fit: contain; }
 
 /* ---------------------------------------------------------------- script del Tab (iframe invisible) */
-.stElementContainer:has(> iframe[height="0"]), [data-testid="stIFrame"][height="0"] { display: none; }
+/* Es el único st.iframe de la app; oculto sigue corriendo su script. */
+[data-testid="stElementContainer"]:has(> [data-testid="stIFrame"]) { display: none; }
 
 /* Textos muy largos sin espacios (enlaces, "aaaa…") se parten en lugar de salirse de la burbuja,
    sobre todo en celular. */
@@ -290,4 +531,16 @@ header[data-testid="stHeader"] {
   white-space: normal;
   overflow: visible;
   text-overflow: clip;
+}
+
+/* ---------------------------------------------------------------- celular */
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] { padding-left: 1rem; padding-right: 1rem; }
+  [data-testid="stBottomBlockContainer"] { padding-left: 1rem; padding-right: 1rem; }
+}
+
+/* ---------------------------------------------------------------- movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .st-key-tarjetas .stButton > button:hover { transform: none; }
 }

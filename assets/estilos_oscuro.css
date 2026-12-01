@@ -7,11 +7,40 @@
   --osc-texto-suave: #A9B4C6;
   --osc-burbuja-usuario: #1B3A70;
   --osc-rojo-claro: #FF7A8F;   /* rojo para texto sobre fondo oscuro (el #BA0C2F no se lee) */
+  --osc-realce: #1E2C47;       /* fondo de íconos y hover de chips y menús */
+  --osc-icono: #BFD0EA;        /* íconos azules sobre fondo oscuro */
+  /* Mismos tokens de estilos.css, en oscuro. */
+  --upq-fondo: var(--osc-fondo);
+  --upq-azul-claro: var(--osc-realce);
+  --upq-texto-suave: var(--osc-texto-suave);
+  --upq-tarjeta-fondo: var(--osc-superficie);
+  --upq-tarjeta-borde: var(--osc-borde);
+  --upq-tarjeta-borde-hover: #3D5178;
+  --upq-tarjeta-sombra: none;
+  --upq-tarjeta-sombra-hover: 0 6px 18px rgba(0, 0, 0, .35);
+  --upq-icono-fondo: var(--osc-realce);
+  --upq-icono-fondo-hover: #2A3D63;
+  --upq-chip-borde: var(--osc-borde);
+  --upq-aviso-fondo: #15233D;
+  --upq-globo-fondo: var(--osc-superficie);
+  --upq-entrada-fondo: var(--osc-superficie);
+  --upq-entrada-sombra: 0 4px 18px rgba(0, 0, 0, .45);
+  --upq-anillo: #8FB3E8;       /* el azul institucional no se ve sobre el fondo oscuro */
 }
 
-/* Fondo general, barra superior y zona de la caja de texto */
+/* Fondo general y zona de la caja de texto */
 [data-testid="stApp"], [data-testid="stAppViewContainer"], [data-testid="stBottom"] > div { background: var(--osc-fondo) !important; }
-header[data-testid="stHeader"] { background: color-mix(in srgb, var(--osc-fondo) 96%, transparent) !important; }
+
+/* Barra superior: el mismo azul, separado del fondo con una línea. */
+.st-key-barra { border-bottom: 1px solid var(--osc-borde); }
+[data-testid="stMainBlockContainer"] .st-key-barra p,
+[data-testid="stMainBlockContainer"] .st-key-barra span { color: #FFFFFF !important; }
+[data-testid="stMainBlockContainer"] .st-key-barra .stButton button {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #FFFFFF !important;
+}
+[data-testid="stMainBlockContainer"] .st-key-barra .stButton button:hover { background: rgba(255, 255, 255, .12) !important; }
 
 /* Texto de la conversación */
 [data-testid="stMainBlockContainer"] p, [data-testid="stMainBlockContainer"] li, [data-testid="stMainBlockContainer"] label,
@@ -21,12 +50,6 @@ header[data-testid="stHeader"] { background: color-mix(in srgb, var(--osc-fondo)
 [data-testid="stMainBlockContainer"] [data-testid="stCaptionContainer"],
 [data-testid="stMainBlockContainer"] [data-testid="stImageCaption"] { color: var(--osc-texto-suave) !important; }
 [data-testid="stMainBlockContainer"] code { background: var(--osc-borde) !important; color: var(--osc-texto) !important; }
-
-/* Encabezado */
-.upq-encabezado { border-bottom-color: var(--osc-texto-suave) !important; }
-.upq-nombre, .upq-titulo, .upq-tarjetas-titulo { color: var(--osc-texto) !important; }
-.upq-nombre span, .upq-titulo span { color: var(--osc-rojo-claro) !important; }
-.upq-encabezado img { background: #FFFFFF !important; border-radius: 50% !important; }
 
 /* Burbujas */
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarImage"]),
@@ -39,22 +62,26 @@ header[data-testid="stHeader"] { background: color-mix(in srgb, var(--osc-fondo)
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarCustom"]),
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: var(--osc-burbuja-usuario) !important; }
 
-/* Botones y tarjetas de la conversación */
+/* Botones de la conversación ("Ver en grande", "¿Quisiste decir…?") */
 [data-testid="stMainBlockContainer"] .stButton > button {
   background: var(--osc-superficie) !important;
   border-color: var(--osc-borde) !important;
   color: var(--osc-texto) !important;
 }
 [data-testid="stMainBlockContainer"] .stButton > button:hover { background: var(--upq-rojo) !important; border-color: var(--upq-rojo) !important; color: #FFFFFF !important; }
-.st-key-tarjetas .stButton > button { border-left-color: var(--upq-rojo) !important; box-shadow: none !important; }
 
 /* Línea de la fuente oficial */
 .upq-fuente { border-top-color: var(--osc-borde) !important; }
 
-/* Caja de texto */
-[data-testid="stChatInput"] { background: var(--osc-superficie) !important; border-color: var(--osc-texto-suave) !important; }
-[data-testid="stChatInput"] textarea { color: var(--osc-texto) !important; }
+/* Caja de texto: píldora oscura (el contenedor de afuera queda transparente). */
+[data-testid="stChatInput"] { background: transparent !important; }
+[data-testid="stChatInput"] > div { background: var(--osc-superficie) !important; }
+[data-testid="stChatInput"] textarea { background: transparent !important; color: var(--osc-texto) !important; }
 [data-testid="stChatInput"] textarea::placeholder { color: var(--osc-texto-suave) !important; }
+/* Botón de enviar: rojo un poco más claro para que se distinga de la píldora (3:1); hover, el institucional. */
+[data-testid="stChatInputSubmitButton"],
+[data-testid="stChatInputSubmitButton"]:disabled { background: #D41A3F; }
+[data-testid="stChatInputSubmitButton"]:hover:not(:disabled) { background: var(--upq-rojo); }
 
 /* Diálogo de imagen */
 div[role="dialog"] { background: var(--osc-superficie) !important; color: var(--osc-texto) !important; }
@@ -69,13 +96,6 @@ div[role="dialog"] h2, div[role="dialog"] p, div[role="dialog"] button { color: 
 .upq-fuente strong { color: var(--osc-texto) !important; }
 .upq-fuente a, .upq-fuente a * { color: var(--osc-rojo-claro) !important; }
 
-/* Piezas internas de la caja de texto */
-[data-testid="stChatInput"] > div, [data-testid="stChatInput"] textarea { background: transparent !important; }
-
-/* Palabras en rojo del encabezado (más específico que la regla de texto claro) */
-[data-testid="stMainBlockContainer"] .upq-nombre span,
-[data-testid="stMainBlockContainer"] .upq-titulo span { color: var(--osc-rojo-claro) !important; }
-
 /* Diálogo de la imagen en grande */
 [data-testid="stDialog"] div:has(> [role="dialog"]), [data-testid="stDialog"] [role="dialog"] {
   background: var(--osc-superficie) !important;
@@ -84,3 +104,60 @@ div[role="dialog"] h2, div[role="dialog"] p, div[role="dialog"] button { color: 
 [data-testid="stDialog"] [role="dialog"] * { color: var(--osc-texto) !important; }
 [data-testid="stMainBlockContainer"] .upq-fuente a,
 [data-testid="stMainBlockContainer"] .upq-fuente a * { color: var(--osc-rojo-claro) !important; }
+
+/* ---------------------------------------------------------------- inicio */
+[data-testid="stMainBlockContainer"] .upq-titulo span span { color: var(--osc-rojo-claro) !important; }
+[data-testid="stMainBlockContainer"] .upq-lema { color: var(--osc-texto-suave) !important; }
+
+/* Tarjetas, chips y "Otras preguntas": tenues, sin hover rojo. */
+[data-testid="stMainBlockContainer"] .st-key-tarjetas .stButton > button,
+[data-testid="stMainBlockContainer"] .st-key-chips [class*="st-key-sugerida_"] .stButton > button {
+  background: var(--osc-superficie) !important;
+  border-color: var(--osc-borde) !important;
+}
+[data-testid="stMainBlockContainer"] .st-key-tarjetas .stButton > button:hover {
+  background: var(--osc-superficie) !important;
+  border-color: var(--upq-tarjeta-borde-hover) !important;
+}
+[data-testid="stMainBlockContainer"] .st-key-chips [class*="st-key-sugerida_"] .stButton > button:hover {
+  background: var(--osc-realce) !important;
+  border-color: var(--osc-borde) !important;
+}
+[data-testid="stMainBlockContainer"] .st-key-tarjetas .stButton p { color: var(--osc-texto-suave) !important; }
+[data-testid="stMainBlockContainer"] .st-key-tarjetas .stButton p strong { color: var(--osc-texto) !important; }
+.st-key-tarjetas [data-testid="stIconMaterial"] { color: var(--osc-icono) !important; }
+[data-testid="stMainBlockContainer"] .st-key-otras_preguntas .stButton button,
+[data-testid="stMainBlockContainer"] .st-key-otras_preguntas .stButton button:hover {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+[data-testid="stMainBlockContainer"] .st-key-otras_preguntas p,
+[data-testid="stMainBlockContainer"] .st-key-otras_preguntas [data-testid="stIconMaterial"] { color: var(--osc-texto-suave) !important; }
+[data-testid="stMainBlockContainer"] .st-key-otras_preguntas button:hover p { color: var(--osc-texto) !important; }
+
+/* ---------------------------------------------------------------- menús de la barra (popovers) */
+[data-testid="stPopoverBody"] {
+  background: var(--osc-superficie) !important;
+  border: 1px solid var(--osc-borde) !important;
+  color: var(--osc-texto) !important;
+}
+[data-testid="stPopoverBody"] p, [data-testid="stPopoverBody"] label, [data-testid="stPopoverBody"] li,
+[data-testid="stPopoverBody"] h5, [data-testid="stPopoverBody"] a { color: var(--osc-texto) !important; }
+[data-testid="stPopoverBody"] [data-testid="stTooltipIcon"] svg { color: var(--osc-texto-suave) !important; }
+/* Temas */
+[class*="st-key-menu_tema_"] .stButton > button { color: var(--osc-texto) !important; }
+[class*="st-key-menu_tema_"] .stButton > button:hover { background: var(--osc-realce) !important; }
+[class*="st-key-menu_tema_"] [data-testid="stIconMaterial"] { color: var(--osc-icono) !important; }
+/* Contacto: círculos de las redes */
+.upq-contacto-redes a { background: var(--osc-realce) !important; }
+.upq-contacto-redes a:hover { background: #2A3D63 !important; }
+/* Ajustes: botones de opción (mascota y tamaño del texto) */
+[data-testid="stPopoverBody"] [data-testid="stButtonGroup"] button {
+  background: var(--osc-fondo) !important;
+  border-color: var(--osc-borde) !important;
+}
+[data-testid="stPopoverBody"] [data-testid="stButtonGroup"] button[aria-checked="true"] {
+  background: var(--upq-rojo) !important;
+  border-color: var(--upq-rojo) !important;
+}
+[data-testid="stPopoverBody"] [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: #FFFFFF !important; }
