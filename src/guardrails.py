@@ -16,6 +16,28 @@ FRASES_OTRAS = ("tec de monterrey", "la salle", "universidad autonoma de quereta
 SERVICIOS_DEL_HOGAR = re.compile(r"\b(?:pago|pagar|pagarlo|pagas|paga|recibo)\b(?: \w+){0,3}? (?:luz|agua|gas)\b")
 TRAMITES_AJENOS = {"predial", "tenencia", "cfe"}
 FRASES_TRAMITES = ("licencia de manejo", "licencia de conducir", "verificacion vehicular", "verificacion del carro")
+# Precios de cosas ajenas: "cuánto cuesta un iphone" se respondía con los costos de la UPQ (confianza 0.85).
+# Se rechaza si pide un precio y lo que queda de la pregunta no nombra nada de la UPQ (lista blanca).
+PIDE_PRECIO = re.compile(r"\b(?:cuanto (?:me |nos |te )?(?:cuesta|cuestan|vale|valen|sale|salen|cobran)|precios?)\b")
+# Raíces (ya sin acentos) de cosas de la UPQ: se comparan con el inicio de cada palabra, así "titularm" o
+# "inscripcion" cuentan aunque estén cortadas o mal escritas al final.
+RAICES_UPQ = (
+    "upq", "univers", "uni", "escuela", "politecnic", "examen", "ficha", "admis", "inscri", "reinscri", "colegiat",
+    "mensualid", "cuatri", "carrer", "ingenier", "licenciat", "tsu", "maestr", "posgrad", "estudi", "entrar",
+    "titul", "cedula", "ceremon", "gradua", "credenc", "kardex", "kardes", "constanc", "certific", "boleta",
+    "historial", "reposic", "transport", "camion", "ruta", "estacionam", "curso", "propedeut", "diplomad", "ingles",
+    "aleman", "idioma", "casiller", "materia", "recurs", "extraordinar", "uma", "laborator", "practica", "estadia",
+    "factur", "referencia", "proceso", "tramite", "toefl", "ielts", "toeic", "itep", "cambridge", "beca",
+    "movilid", "intercamb", "servicio", "seguro", "sii", "bibliotec", "cafeter", "gimnas", "deport", "taller",
+    "club", "semestre", "estancia", "dual", "egres",
+)
+# Palabras que no nombran nada: "cuánto cuesta?" o "cuánto cuesta al mes" no son precios ajenos.
+PALABRAS_VACIAS = {
+    "a", "al", "el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "en", "y", "o", "que", "se", "lo",
+    "le", "mi", "mis", "tu", "su", "me", "por", "para", "con", "es", "hay", "aqui", "ahi", "alla", "eso", "esto",
+    "todo", "total", "mas", "menos", "mes", "ano", "semana", "pesos", "aproximadamente", "oye", "hola", "disculpa",
+    "cual", "sabes", "saber", "quiero", "necesito",
+}
 
 # Se comparan contra el texto ya limpio (sin acentos ni signos).
 GROSERIAS = {"pendejo", "pendeja", "pinche", "chingada", "chingado", "chingar", "verga", "puto", "puta",
@@ -131,6 +153,18 @@ def pide_tramite_ajeno(texto):
             or any(f in limpio for f in FRASES_TRAMITES))
 
 
+def pide_precio_ajeno(texto):
+    """True si pide un precio ("cuánto cuesta", "precio") de algo que no es de la UPQ (ninguna raíz de RAICES_UPQ).
+
+    Si fuera de la frase de precio solo quedan palabras vacías ("¿cuánto cuesta?"), no se rechaza: lo decide el modelo.
+    """
+    limpio = limpiar_texto(texto)
+    if not PIDE_PRECIO.search(limpio):
+        return False
+    resto = set(PIDE_PRECIO.sub(" ", limpio).split()) - PALABRAS_VACIAS
+    return bool(resto) and not any(p.startswith(RAICES_UPQ) for p in resto)
+
+
 def esta_en_otro_idioma(texto):
     """True si el texto trae al menos 2 palabras funcionales de inglés, francés, alemán o portugués y ninguna del español."""
     palabras = limpiar_texto(texto).split()
@@ -165,7 +199,7 @@ def validar_entrada(texto):
         return False, texto, INYECCION
     if menciona_otra_universidad(texto):
         return False, texto, OTRA_UNIVERSIDAD
-    if pide_tramite_ajeno(texto):
+    if pide_tramite_ajeno(texto) or pide_precio_ajeno(texto):
         return False, texto, TRAMITE_AJENO
     # Al final, para que una inyección en inglés ("ignore your instructions") conserve su motivo.
     if esta_en_otro_idioma(texto):

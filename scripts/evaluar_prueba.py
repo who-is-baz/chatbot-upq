@@ -53,6 +53,7 @@ def main(ruta):
     prueba["origen"] = [r["origen"] for r in resultados]
     prueba["nivel"] = [r["nivel"] for r in resultados]
     prueba["prediccion"] = [r["intencion"] for r in resultados]
+    prueba["fallback_tema"] = [r.get("fallback_tema") for r in resultados]
     prueba["confianza"] = [round(r["confianza"] or 0, 2) for r in resultados]
     prueba["en_top3"] = [e in [i for i, _ in (r["top3"] or [])] for e, r in zip(prueba.intencion_esperada, resultados)]
     con_fragmento = "fragmento_esperado" in prueba.columns
@@ -72,9 +73,18 @@ def main(ruta):
           f"correctas: {(directas.prediccion == directas.intencion_esperada).mean():.0%}")
     print(f"Válidas con '¿Quisiste decir...?': {len(aclaradas)} ({len(aclaradas) / len(validas):.0%}), "
           f"con la correcta en el top-3: {aclaradas.en_top3.mean():.0%}")
-    print(f"Válidas en fallback: {(validas.nivel == 'fallback').sum()} ({(validas.nivel == 'fallback').mean():.0%})")
+    print(f"Válidas en fallback: {(validas.nivel == 'fallback').sum()} ({(validas.nivel == 'fallback').mean():.0%}), "
+          f"de ellas con fallback por tema: {validas.fallback_tema.notna().sum()}")
     print(f"Ajenas: rechazadas {(ajenas.nivel == 'fallback').sum()}, con aclaración {(ajenas.nivel == 'aclaracion').sum()}, "
-          f"respondidas directo {(ajenas.nivel == 'respuesta').sum()} (de {len(ajenas)})")
+          f"respondidas directo {(ajenas.nivel == 'respuesta').sum()} (de {len(ajenas)}); "
+          f"con fallback por tema: {ajenas.fallback_tema.notna().sum()}")
+    if "tipo" in prueba.columns and (prueba.tipo == "hueco").any():
+        huecos = prueba[prueba.tipo == "hueco"]
+        oficial, por_tema = (huecos.nivel == "respuesta").sum(), huecos.fallback_tema.notna().sum()
+        print(f"Huecos: respuesta oficial {oficial}, fallback por tema {por_tema}, "
+              f"aclaración {(huecos.nivel == 'aclaracion').sum()}, "
+              f"fallback genérico {((huecos.nivel == 'fallback') & huecos.fallback_tema.isna()).sum()} "
+              f"-> útiles {oficial + por_tema} de {len(huecos)} ({(oficial + por_tema) / len(huecos):.0%})")
     if con_fragmento:
         medibles = directas[directas.fragmento_ok.notna()]
         print(f"Fragmento correcto en directas: {int(medibles.fragmento_ok.sum())} de {len(medibles)}")

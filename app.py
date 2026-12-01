@@ -7,7 +7,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from src.chatbot import NIVEL_ACLARACION, ChatbotUPQ
+from src.chatbot import NIVEL_ACLARACION, NIVEL_FALLBACK, ChatbotUPQ
 from src.sugeridas import siguiente_tanda
 
 RAIZ = Path(__file__).resolve().parent
@@ -179,7 +179,7 @@ def ver_imagen(ruta: str, titulo: str) -> None:
 
 
 def mostrar_respuesta(idx: int, msg: dict) -> None:
-    """Dibuja una respuesta del asistente: texto, imagen, fuente y botones de "¿Quisiste decir…?"."""
+    """Dibuja una respuesta del asistente: texto, imagen, fuente y botones ("¿Quisiste decir…?" o del tema)."""
     r = msg["resultado"]
     st.markdown(msg["texto"])
     f = r["fragmento"]
@@ -196,6 +196,13 @@ def mostrar_respuesta(idx: int, msg: dict) -> None:
         for col, intencion in zip(columnas, r["sugerencias"]):
             if col.button(bot.etiqueta(intencion), key=f"aclara_{idx}_{intencion}"):
                 estado.pendiente = {"intencion": intencion, "texto": msg.get("pregunta", "")}
+    elif r["nivel"] == NIVEL_FALLBACK and r["sugerencias"]:
+        # Fallback por tema: un botón con lo general del tema. Va sin el texto de la pregunta, porque ese dato
+        # exacto no está; así responde la información general de la intención y no un fragmento al azar.
+        columnas = st.columns(len(r["sugerencias"]))
+        for col, intencion in zip(columnas, r["sugerencias"]):
+            if col.button(f"Ver lo que sé de {bot.tema(intencion)}", key=f"aclara_tema_{idx}_{intencion}"):
+                estado.pendiente = {"intencion": intencion, "texto": ""}
 
 
 # ---------------------------------------------------------------- inicio (conversación vacía)

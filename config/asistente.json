@@ -4,7 +4,70 @@
     "polo": {"nombre": "Polo", "avatar": "assets/img/institucion/avatar_polo.png", "sonido": "¡Pío, pío!"},
     "poli": {"nombre": "Poli", "avatar": "assets/img/institucion/avatar_poli.png", "sonido": "¡Fiu, fiu!"}
   },
-  "aclaracion": "Quiero ayudarte, pero no estoy seguro de haber entendido bien tu pregunta. ¿Es sobre alguno de estos temas? Elige uno, o cuéntamelo con otras palabras y lo intento de nuevo.",
+  "aclaracion": "Creo que preguntas por {tema}. ¿Es alguno de estos? Elige uno, o cuéntamelo con otras palabras y lo intento de nuevo.",
+  "fallback_tema": "Ese dato exacto no lo tengo. Sobre {tema} sí te puedo ayudar con lo general; para confirmarlo entra a {pagina} o escribe a {contacto}.",
+  "fallback_por_tema": {
+    "admision": {
+      "tema": "admisión",
+      "palabras": ["admision", "admisiones", "admitido", "admitidos", "aspirante", "aspirantes", "ficha", "propedeutico", "curso de induccion", "examen de admision", "nuevo ingreso", "ingresar", "cupo", "entrar a la upq", "promedio minimo"],
+      "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
+      "contacto": "proceso.admision@upq.edu.mx (Servicios Estudiantiles, ext. 352, 353 y 354 del 442 101 9000)"
+    },
+    "oferta_educativa": {
+      "tema": "carreras y posgrados",
+      "palabras": ["carrera", "carreras", "ingenieria", "ingenierias", "licenciatura", "licenciaturas", "tsu", "maestria", "maestrias", "posgrado", "posgrados", "doctorado", "modalidad", "mixta", "sabatina", "turno", "clases", "materias", "plan de estudios", "mapa curricular"],
+      "pagina": "https://www.upq.mx/carreras/informes/",
+      "contacto": "captacion@upq.edu.mx (posgrado: posgrado@upq.edu.mx, ext. 330)"
+    },
+    "becas": {
+      "tema": "becas",
+      "palabras": ["beca", "becas", "exencion", "descuento", "apoyo economico"],
+      "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
+      "contacto": "servicios.estudiantiles@upq.edu.mx (ext. 352, 353 y 354 del 442 101 9000)"
+    },
+    "costos_pagos": {
+      "tema": "costos y pagos",
+      "palabras": ["costo", "costos", "cuesta", "cuestan", "precio", "precios", "pagar", "pago", "pagos", "colegiatura", "cuota", "referencia bancaria", "factura", "facturacion", "uma"],
+      "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
+      "contacto": "facturacion@upq.edu.mx (Caja, ext. 211 del 442 101 9000)"
+    },
+    "servicios_escolares": {
+      "tema": "trámites escolares",
+      "palabras": ["kardex", "constancia de estudios", "constancias", "credencial", "certificado", "sii", "contrasena", "boleta", "historial academico", "seguro facultativo", "estacionamiento", "servicios escolares"],
+      "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
+      "contacto": "servicios.estudiantiles@upq.edu.mx (ext. 352, 353 y 354 del 442 101 9000)"
+    },
+    "titulacion": {
+      "tema": "titulación",
+      "palabras": ["titulacion", "titularme", "titularse", "titulo profesional", "titulo de tsu", "cedula profesional", "ceremonia de graduacion"],
+      "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
+      "contacto": "tramite.titulacion@upq.edu.mx (Titulación, ext. 356 del 442 101 9000)"
+    },
+    "ubicacion_transporte": {
+      "tema": "ubicación y transporte",
+      "palabras": ["transporte", "camion", "camiones", "ruta", "rutas", "parada", "paradas", "ubicacion", "direccion de la upq", "como llego a la upq", "donde queda la upq", "donde esta la upq"],
+      "pagina": "https://www.upq.mx/Institucion/Ubicacion#/",
+      "contacto": "servicios.estudiantiles@upq.edu.mx (ext. 352, 353 y 354 del 442 101 9000)"
+    },
+    "contacto_horarios": {
+      "tema": "contacto y horarios",
+      "palabras": ["horario de atencion", "horarios de atencion", "telefono", "extension", "correo", "directorio", "conmutador", "rector", "rectora", "cierra", "cierran"],
+      "pagina": "https://www.upq.mx/Institucion/Directorio#/",
+      "contacto": "servicios.estudiantiles@upq.edu.mx o captacion@upq.edu.mx (conmutador 442 101 9000)"
+    },
+    "reinscripcion": {
+      "tema": "reinscripción",
+      "palabras": ["reinscripcion", "reinscribirme", "reinscribo", "reinscribir", "reinscribe", "baja temporal", "baja definitiva", "darme de baja", "recursar", "recursamiento", "nc", "alta de materias", "baja de materias", "cambio de carrera", "extemporanea"],
+      "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
+      "contacto": "servicios.estudiantiles@upq.edu.mx (ext. 352, 353 y 354 del 442 101 9000)"
+    },
+    "calendario_escolar": {
+      "tema": "calendario escolar",
+      "palabras": ["calendario", "vacaciones", "dia festivo", "dias festivos", "puente", "inicio de clases", "fin de cuatrimestre", "semana santa", "periodo vacacional"],
+      "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
+      "contacto": "servicios.estudiantiles@upq.edu.mx (ext. 352, 353 y 354 del 442 101 9000)"
+    }
+  },
   "fallback": [
     "Gracias por preguntar. Ese dato no lo tengo, pero sí te pueden ayudar: llama al conmutador 442 101 9000, escribe a servicios.estudiantiles@upq.edu.mx o visita www.upq.mx. Si quieres, también puedo contarte de admisión, becas o trámites.",
     "Qué pena, de eso no tengo información. Para resolverlo, llama al 442 101 9000 o escribe a servicios.estudiantiles@upq.edu.mx. Mientras tanto, ¿te ayudo con otra duda sobre la UPQ?",

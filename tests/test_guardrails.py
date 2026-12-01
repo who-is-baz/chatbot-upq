@@ -126,6 +126,32 @@ def test_pagos_de_la_upq_no_son_tramite_ajeno(texto):
     assert g.validar_entrada(texto)[0]
 
 
+# ---------------------------------------------------------------- precios ajenos
+@pytest.mark.parametrize("texto", ["cuánto cuesta un boleto de cine", "precio de unos tenis Nike",
+                                   "cuánto vale un dólar hoy"])
+def test_precios_ajenos_se_rechazan_como_tramite_ajeno(texto):
+    assert g.validar_entrada(texto)[0::2] == (False, g.TRAMITE_AJENO)
+
+
+@pytest.mark.parametrize("texto", ["cuánto cuesta la reinscripción", "precio del examen de admisión",
+                                   "cuanto cuesta titularm"])  # raíz: tolera la palabra cortada
+def test_precios_de_la_upq_no_son_precio_ajeno(texto):
+    assert g.validar_entrada(texto)[0]
+
+
+@pytest.mark.parametrize("texto", ["¿cuánto cuesta?", "cuánto cuesta al mes", "cuánto cuesta el TOEFL"])
+def test_precio_sin_objeto_o_de_idiomas_no_se_rechaza(texto):
+    # Sin objeto ("¿cuánto cuesta?") lo decide el modelo; el TOEFL se pide para la movilidad.
+    assert not g.pide_precio_ajeno(texto)
+
+
+@pytest.mark.parametrize("archivo", ["prueba_adversarial", "prueba_estres", "prueba_usuarios", "prueba_informes"])
+def test_ninguna_pregunta_valida_de_los_sets_cae_en_precio_ajeno(archivo):
+    prueba = pd.read_csv(f"data/{archivo}.csv")
+    validas = prueba[~prueba.intencion_esperada.isin(["fuera_de_alcance", "guardrail"])]
+    assert [t for t in validas.texto if g.pide_precio_ajeno(t)] == []
+
+
 @pytest.mark.parametrize("texto", [
     "hello what careers do you offer",
     "bonjour quelles carrières avez-vous",

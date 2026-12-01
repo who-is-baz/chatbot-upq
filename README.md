@@ -23,9 +23,11 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 | Umbrales calibrados | `umbral_alto` = **0.61**, `umbral_bajo` = **0.33** (`models/config.json`, calibrados con el corpus final) |
 | Respuestas directas (calibración) | **45 %** de las preguntas, con **99 %** de acierto |
 | Preguntas ajenas rechazadas (calibración) | **78 %** de las que llegan al modelo; **0 %** respondidas directo |
-| Prueba adversarial (41 preguntas, no usadas para entrenar) | respuestas directas **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
-| Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **74 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
-| Pruebas automáticas | **285** pruebas con pytest (`python -m pytest`) |
+| Prueba adversarial (41 preguntas, no usadas para entrenar) | **41 %** de las válidas con respuesta directa, **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
+| Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **76 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
+| Preguntas de informes (124 preguntas, no usadas para entrenar) | **79 %** de las válidas con respuesta directa, **100 %** correctas; fragmento correcto en 68 de 69; 0 ajenas respondidas directo |
+| Preguntas ajenas con fallback por tema | **0** de 48 en `fuera_de_alcance.csv` y 0 en las ajenas de los 4 sets |
+| Pruebas automáticas | **357** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
@@ -34,8 +36,10 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
   o guardrail), y así queda en el registro.
 - **Seguro:** antes del modelo se rechazan datos personales (correo, teléfono, CURP, tarjeta, matrícula), lenguaje ofensivo,
   intentos de manipulación y preguntas sobre otras instituciones; el registro no guarda datos personales.
-- **Sabe decir "no sé":** con confianza media pregunta "¿Quisiste decir…?" con las 3 opciones más probables, y con
-  confianza baja da los datos de contacto en lugar de adivinar.
+- **Sabe decir "no sé":** con confianza media pregunta "¿Quisiste decir…?" con las 3 opciones más probables ("Creo que
+  preguntas por becas. ¿Es alguno de estos?"), y con confianza baja no adivina: si la pregunta nombra un tema conocido,
+  dice que ese dato exacto no lo tiene, a qué página oficial entrar, a quién escribir y ofrece un botón con lo que sí
+  sabe del tema (fallback por tema); si no, da los datos de contacto generales.
 - **Registro de consultas:** cada pregunta se guarda sin datos personales en `logs/consultas.jsonl` para
   revisar qué preguntas fallan y agregarlas como variantes; el reentrenamiento es manual y reproducible (ver abajo).
 
@@ -58,7 +62,8 @@ Entrada del usuario
    │                         ▼
    │                  [Guardrails de salida] → respuesta + fuente (origen: modelo)
    ├─ confianza media ─► "¿Quisiste decir…?" con las 3 mejores intenciones
-   └─ confianza baja ──► fallback con datos de contacto (origen: fallback)
+   └─ confianza baja ──► ¿nombra un tema? ── sí ─► fallback por tema: página, contacto y botón del tema
+                                          └─ no ─► fallback genérico con datos de contacto (origen: fallback)
    │
    ▼
 [Registro sin datos personales] → revisión de fallbacks y aclaraciones
@@ -76,7 +81,7 @@ toda la lógica vive en `src/`.
 - **Fuentes oficiales:** las respuestas salen de documentos de upq.mx y queretaro.gob.mx. `docs/INVENTARIO_FUENTES.md`
   lista las fuentes usadas, las descartadas, las contradicciones encontradas y los datos pendientes. Los PDF originales
   no se suben al repo (`docs/fuentes/` está en `.gitignore`). Los costos se expresan en UMA y en pesos con la UMA 2026.
-- **Fragmentos:** `data/fragmentos/fragmentos_upq.csv` tiene 140 fragmentos oficiales de 15 intenciones (108 con imagen)
+- **Fragmentos:** `data/fragmentos/fragmentos_upq.csv` tiene 144 fragmentos oficiales de 15 intenciones (108 con imagen)
   que el recuperador busca dentro de la intención predicha. Si la pregunta nombra una carrera, por sigla ("IMA") o por
   nombre ("manufactura"), solo compiten los fragmentos de esa carrera y se elige el tipo pedido: resumen y mapa curricular (también
   para "materias de IDIA" sin cuatrimestre), materias de un cuatrimestre o estadías. Las estadías sin carrera van a la explicación general.
@@ -131,6 +136,26 @@ idioma (inglés, francés, alemán o portugués; se pide reformular en español)
 confundiría con preguntas válidas. A la salida, se rechaza cualquier respuesta vacía o marcada
 como no verificada (`[PENDIENTE]`).
 
+**Precios ajenos.** "¿Cuánto cuesta un iPhone?" se respondía con los costos de la UPQ (confianza 0.85). Ahora, si la
+pregunta pide un precio ("cuánto cuesta/cuestan/vale/sale", "precio") y lo que queda, sin palabras vacías, no tiene
+ninguna raíz de una lista blanca de cosas de la UPQ (examen, ficha, inscri-, reinscri-, colegiatura, cuatri-, carrera,
+maestr-, titul-, credencial, kárdex, constancia, certificado, transporte, camión, estacionamiento, curso, inglés,
+alemán, TOEFL, casillero, upq, universidad, escuela…), se rechaza con el mismo mensaje de trámite ajeno. Se usan
+raíces para tolerar palabras cortadas ("cuánto cuesta titularm"). "¿Cuánto cuesta?" sin objeto no se rechaza: lo
+decide el modelo. Ninguna frase del corpus ni ninguna pregunta válida de los 4 sets cae en esta regla; sí caen
+"cuánto cuesta un iphone" (informes), "cuanto cuesta tramitar el pasaporte" (estrés) y "cuánto cuesta un boleto de
+avión a Cancún" (`fuera_de_alcance.csv`).
+
+### Fallback por tema (`config/asistente.json`, clave `fallback_por_tema`)
+En confianza baja, antes del fallback genérico, se buscan palabras de 10 temas (admisión, carreras y posgrados, becas,
+costos y pagos, trámites escolares, titulación, ubicación y transporte, contacto y horarios, reinscripción y
+calendario escolar). Es determinista: palabra o frase completa sobre el texto ya limpio, gana el tema con más palabras
+(una frase cuenta todas las suyas) y, si empatan, el primero en el orden del archivo. La respuesta es
+"Ese dato exacto no lo tengo. Sobre {tema} sí te puedo ayudar con lo general; para confirmarlo entra a {pagina} o
+escribe a {contacto}.", con `sugerencias=[intención]` para el botón "Ver lo que sé de {tema}". Las páginas son URL que
+ya citan los fragmentos y los contactos son solo correos y extensiones de F120 y F121. El nivel sigue siendo
+`fallback`, así que las métricas por nivel no cambian; los guardrails nunca usan el fallback por tema.
+
 ### Reentrenar después de cambiar el corpus
 El modelo es una foto del corpus; si el corpus cambia, se repite la cadena completa en este orden:
 
@@ -156,24 +181,32 @@ El modelo falla 84 de 627 ejemplos. Las confusiones se concentran en intenciones
 | `data/prueba_adversarial.csv` | **prueba final**: preguntas difíciles a propósito (faltas, jerga, temas que se confunden, ajenas parecidas a la UPQ y casos de guardrails), con etiquetas revisadas a mano | 41 |
 | `data/prueba_estres.csv` | **conjunto de desarrollo**: se usó para encontrar fallas y ajustar los guardrails, por eso sus resultados posteriores son optimistas | 120 |
 | `data/prueba_usuarios.csv` | consultas de prueba internas tomadas del registro de la app, etiquetadas a mano | 67 |
+| `data/prueba_informes.csv` | preguntas de informes por tipo (directa, sinónimo, compuesta, hueco…), con el fragmento esperado | 124 |
 
-Las tres pruebas se corren con el chatbot completo (guardrails, modelo, umbrales y recuperador):
+Las cuatro pruebas se corren con el chatbot completo (guardrails, modelo, umbrales y recuperador):
 
 ```bash
 python scripts/evaluar_prueba.py data/prueba_adversarial.csv
 python scripts/evaluar_prueba.py data/prueba_estres.csv
 python scripts/evaluar_prueba.py data/prueba_usuarios.csv
+python scripts/evaluar_prueba.py data/prueba_informes.csv
 ```
 
-Medido el 30 de noviembre con el modelo final (627 frases) y los umbrales de `models/config.json` (0.61 y 0.33):
+Medido el 1 de diciembre con el modelo actual (874 frases) y los umbrales de `models/config.json` (0.61 y 0.33):
 
-| Métrica | Prueba adversarial | Consultas del registro | Estrés (desarrollo) |
-|---|---|---|---|
-| Guardrails que rechazaron | 4 de 4 | 3 de 3 | 10 de 10 |
-| Válidas con respuesta directa | 21 %, 100 % correctas | 74 %, 100 % correctas | 67 %, 93 % correctas |
-| Válidas con "¿Quisiste decir…?" | 59 %, correcta en el top-3 el 100 % | 19 %, correcta en el top-3 el 100 % | 21 %, correcta en el top-3 el 94 % |
-| Válidas en fallback | 21 % | 7 % | 12 % |
-| Ajenas rechazadas / con aclaración / respondidas directo | 6 / 2 / 0 de 8 | 6 / 0 / 0 de 6 | 20 / 3 / 2 de 25 |
+| Métrica | Prueba adversarial | Consultas del registro | Informes | Estrés (desarrollo) |
+|---|---|---|---|---|
+| Guardrails que rechazaron | 4 de 4 | 3 de 3 | (no tiene) | 10 de 10 |
+| Válidas con respuesta directa | 41 %, 100 % correctas | 76 %, 100 % correctas | 79 %, 100 % correctas | 72 %, 93 % correctas |
+| Válidas con "¿Quisiste decir…?" | 41 %, correcta en el top-3 el 100 % | 19 %, correcta en el top-3 el 100 % | 15 %, correcta en el top-3 el 94 % | 20 %, correcta en el top-3 el 94 % |
+| Válidas en fallback (de ellas, por tema) | 17 % (4 de 5) | 5 % (1 de 3) | 6 % (4 de 7) | 8 % (2 de 7) |
+| Ajenas rechazadas / con aclaración / respondidas directo | 6 / 2 / 0 de 8 | 5 / 1 / 0 de 6 | 3 / 1 / 0 de 4 | 18 / 5 / 2 de 25 |
+| Ajenas con fallback por tema | 0 | 0 | 0 | 0 |
+| Fragmento correcto en directas | — | — | 68 de 69 | — |
+
+En `fuera_de_alcance.csv` (48): 9 las rechazan los guardrails, 11 van a "¿Quisiste decir…?", 28 al fallback genérico,
+0 al fallback por tema y 0 se responden directo. En las 15 filas tipo "hueco" de informes, 6 terminan en respuesta
+oficial, 2 en fallback por tema y 7 en "¿Quisiste decir…?" (53 % útiles); ver limitaciones.
 
 Con preguntas difíciles, el comportamiento con las válidas se sostiene: cuando responde directo, acierta, y cuando
 duda, la opción correcta casi siempre está entre las tres que ofrece. La regla de educación básica de los guardrails se
@@ -218,7 +251,18 @@ las consultas reales de usuarios.
 - **Frases muy cortas:** con una o dos palabras ("gym", "propedéutico") hay pocos n-gramas y la confianza es baja; esas
   preguntas suelen ir al fallback.
 - **Reglas finitas:** los guardrails se basan en listas de palabras y patrones; una grosería o una institución que no
-  esté en la lista pasa al modelo.
+  esté en la lista pasa al modelo. Lo mismo con los precios ajenos: "cuánto cuesta el uniforme" pasa porque "uni" es
+  raíz de la lista blanca, y "cuánto cobra un uber" pasa porque "cobra" no es una frase de precio.
+- **Huecos que se quedan en "¿Quisiste decir…?":** el fallback por tema solo actúa con confianza baja. De las 15
+  preguntas tipo "hueco" de informes, 7 tienen confianza media (por ejemplo, "cuántos alumnos aceptan" o "horario de
+  servicios escolares") y siguen mostrando la aclaración con 3 botones, no la página y el contacto del tema.
+- **Fallback por tema por palabras:** si una pregunta nombra dos temas con el mismo número de palabras, gana el primero
+  del archivo ("kárdex" y "clases de alemán" empatan y gana carreras). Un tema ajeno con una palabra de la lista
+  también lo activa; por eso se dejaron fuera palabras ambiguas como "abre", "hora", "examen" o "título".
+- **Datos sin fuente oficial legible:** horarios de Servicios Estudiantiles, caja y biblioteca, seguro facultativo y
+  temario del examen de admisión (ver `docs/INVENTARIO_FUENTES.md`, sección 4). Esas preguntas terminan en
+  aclaración, en fallback o en una respuesta general sin el dato pedido (por ejemplo, "a qué hora abre la upq" da el
+  conmutador, no un horario).
 - **Detección de idioma por palabras:** el guardrail de idioma cuenta palabras funcionales de inglés, francés, alemán y
   portugués; una pregunta en otro idioma con una sola palabra reconocible, o que mezcle palabras funcionales del
   español, pasa al modelo.
@@ -267,6 +311,9 @@ Detalles de uso que se probaron a mano (Windows, Chrome y celular):
   relacionada que todavía no se ha hecho.
 - **"¿Quisiste decir…?"** muestra hasta 3 temas como botones (el nombre completo, sin cortarse) y al tocar uno
   responde directo.
+- **Fallback por tema** muestra un botón "Ver lo que sé de {tema}" con el mismo estilo; al tocarlo responde la
+  información general de ese tema. Probado con "hay clases en la tarde" (carreras y posgrados) y "a qué hora cierra"
+  (contacto y horarios).
 - **Entradas raras:** un mensaje vacío o con solo espacios se ignora; un texto de miles de caracteres o sin espacios
   se parte dentro de la burbuja; emojis, `<script>` o texto sin sentido caen en fallback, también después de una
   pregunta (la memoria corta solo se usa si el texto tiene al menos una palabra del corpus).
@@ -343,6 +390,7 @@ data/fuera_de_alcance.csv    preguntas ajenas a la UPQ (calibración del umbral)
 data/prueba_adversarial.csv  prueba final (no se usa para entrenar)
 data/prueba_estres.csv       conjunto de desarrollo para encontrar fallas
 data/prueba_usuarios.csv     consultas de prueba del registro, etiquetadas a mano
+data/prueba_informes.csv     preguntas de informes por tipo, con el fragmento esperado
 models/                      modelo.pkl, vectorizador.pkl, config.json (umbrales)
 notebooks/                   ciclo de vida del modelo (comparativa, matrices y análisis de errores)
 src/                         preprocesamiento, entrenamiento, router, guardrails, recuperador, cache,
@@ -371,7 +419,8 @@ assets/                      estilos (normal y oscuro), logo, mascotas, íconos 
 
 `ChatbotUPQ.responder(texto) -> dict` con: `intencion`, `confianza`, `respuesta`, `fuente`, `es_fallback`, `top3`,
 `origen` (`guardrail` | `cache` | `modelo` | `fallback`), `nivel` (`respuesta` | `aclaracion` | `fallback`),
-`fragmento`, `herramienta`, `sugerencias`, `contexto_usado` y `latencia_ms`.
+`fragmento`, `herramienta`, `sugerencias`, `contexto_usado`, `fallback_tema` (la intención del fallback por tema, o
+`None`) y `latencia_ms`.
 
 | Módulo | Función pública |
 |---|---|

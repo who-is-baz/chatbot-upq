@@ -1,4 +1,7 @@
 """Pruebas del orquestador y del recuperador."""
+import re
+
+import pandas as pd
 import pytest
 
 from src import recuperador, router
@@ -207,3 +210,75 @@ def test_texto_sin_palabras_conocidas_no_usa_el_contexto(bot, texto):
     """Una pregunta sin ninguna palabra del corpus no se contesta con el tema anterior (memoria corta)."""
     r = bot.responder(texto, contexto="biblioteca_actividades")
     assert not r["contexto_usado"] and r["nivel"] != "respuesta"
+
+
+# ---------------------------------------------------------------- fallback por tema
+INTENCIONES_CON_TEMA = {"admision", "oferta_educativa", "becas", "costos_pagos", "servicios_escolares", "titulacion",
+                        "ubicacion_transporte", "contacto_horarios", "reinscripcion", "calendario_escolar"}
+
+
+def test_fallback_por_tema_cuando_la_pregunta_nombra_un_tema(bot, monkeypatch):
+    fijar_prediccion(monkeypatch, "becas", bot.umbral_bajo / 2)
+    r = bot.responder("cuál es el cupo para aspirantes")
+    tema = bot.config["fallback_por_tema"]["admision"]
+    assert r["nivel"] == "fallback" and r["origen"] == "fallback" and r["es_fallback"]
+    assert r["fallback_tema"] == "admision" and r["sugerencias"] == ["admision"]
+    assert r["respuesta"].startswith("Ese dato exacto no lo tengo. Sobre admisión")
+    assert tema["pagina"] in r["respuesta"] and tema["contacto"] in r["respuesta"]
+    assert r["fuente"] == tema["pagina"]
+
+
+def test_fallback_generico_si_ningun_tema_coincide(bot, monkeypatch):
+    fijar_prediccion(monkeypatch, "becas", bot.umbral_bajo / 2)
+    r = bot.responder("cuál es la capital de francia")
+    assert r["nivel"] == "fallback" and r["fallback_tema"] is None and r["sugerencias"] == []
+    assert r["respuesta"] in bot.fallbacks
+
+
+def test_fallback_por_tema_solo_con_palabra_completa(bot):
+    assert bot.tema_de_la_pregunta("becario") is None          # "beca" no cuenta dentro de "becario"
+    assert bot.tema_de_la_pregunta("hay beca") == "becas"
+    assert bot.tema_de_la_pregunta("a que hora cierra") == "contacto_horarios"
+
+
+def test_fallback_por_tema_es_determinista_y_las_frases_pesan_mas(bot):
+    # "cambio de carrera" (3 palabras, reinscripción) le gana a "carrera" (1 palabra, carreras).
+    assert bot.tema_de_la_pregunta("como hago mi cambio de carrera") == "reinscripcion"
+    # Empate: gana el primer tema en el orden de la configuración (admision va antes que costos_pagos).
+    assert bot.tema_de_la_pregunta("cuanto cuesta la ficha") == "admision"
+    assert [bot.tema_de_la_pregunta("hay clases en la tarde") for _ in range(3)] == ["oferta_educativa"] * 3
+
+
+@pytest.mark.parametrize("texto", ["cuánto cuesta la colegiatura en la UAQ", "dónde pago el predial",
+                                   "cuánto cuesta un iphone", "eres un pinche bot que no sabe de becas"])
+def test_los_guardrails_no_usan_fallback_por_tema(bot, monkeypatch, texto):
+    fijar_prediccion(monkeypatch, "costos_pagos", bot.umbral_bajo / 2)
+    r = bot.responder(texto)
+    assert r["origen"] == "guardrail"
+    assert r["fallback_tema"] is None and r["sugerencias"] == []
+    assert not r["respuesta"].startswith("Ese dato exacto no lo tengo")
+
+
+def test_aclaracion_dice_el_tema_mas_probable(bot, monkeypatch):
+    medio = (bot.umbral_alto + bot.umbral_bajo) / 2
+    fijar_top3(monkeypatch, [("becas", medio), ("costos_pagos", 0.2), ("admision", 0.1)])
+    r = bot.responder("algo de dinero")
+    assert r["respuesta"].startswith("Creo que preguntas por becas. ¿Es alguno de estos?")
+    assert r["sugerencias"] == ["becas", "costos_pagos", "admision"]  # los botones no cambian
+
+
+def test_config_de_fallback_por_tema_es_valida(bot):
+    from src.preprocesamiento import limpiar_texto
+    fragmentos = pd.read_csv("data/fragmentos/fragmentos_upq.csv")
+    paginas = " ".join(fragmentos.fuente)
+    contactos = " ".join(fragmentos[fragmentos.id.isin(["F120", "F121"])].texto)
+    temas = bot.config["fallback_por_tema"]
+    assert set(temas) == INTENCIONES_CON_TEMA
+    for intencion, datos in temas.items():
+        assert datos["tema"] and datos["palabras"], intencion
+        assert all(p == limpiar_texto(p) for p in datos["palabras"]), f"{intencion}: palabras con acentos o signos"
+        assert datos["pagina"] in paginas, f"{intencion}: página que no usa ningún fragmento"
+        for correo in re.findall(r"[\w.]+@[\w.]+\w", datos["contacto"]):
+            assert correo in contactos, f"{intencion}: {correo} no está en F120/F121"
+        for ext in re.findall(r"ext\. ([\d, y]+)", datos["contacto"]):
+            assert ext.strip() in contactos or all(n in contactos for n in re.findall(r"\d+", ext)), intencion

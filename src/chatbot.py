@@ -3,10 +3,12 @@
 Flujo y 3 niveles según la confianza del router (umbrales en models/config.json):
   confianza >= umbral_alto           -> respuesta (herramienta, fragmento oficial o respuesta corta)
   umbral_bajo <= confianza < alto    -> "¿Quisiste decir…?" con el top-3
-  confianza < umbral_bajo            -> fallback con datos de contacto
+  confianza < umbral_bajo            -> fallback: por tema si la pregunta trae palabras de un tema
+                                        (config/asistente.json, "fallback_por_tema"); si no, el genérico
 """
 import json
 import random
+import re
 import time
 from pathlib import Path
 
@@ -49,6 +51,13 @@ class ChatbotUPQ:
         self.fallbacks = [fallback] if isinstance(fallback, str) else list(fallback)
         self._ultimo_fallback = None
         self._sugeridas_por_intencion = None  # se calcula la primera vez que se pide
+        # Fallback por tema: por cada intención, un patrón por palabra o frase (ya limpias, palabra completa).
+        self.temas_fallback = self.config.get("fallback_por_tema", {})
+        self._patrones_tema = {
+            intencion: [(re.compile(rf"\b{re.escape(limpiar_texto(p))}\b"), len(limpiar_texto(p).split()))
+                        for p in datos["palabras"] if limpiar_texto(p)]
+            for intencion, datos in self.temas_fallback.items()
+        }
 
     # ------------------------------------------------------------------ API pública
     def responder(self, texto, contexto: str | None = None) -> dict:
@@ -82,7 +91,7 @@ class ChatbotUPQ:
         elif confianza >= self.umbral_bajo:
             resultado = self._aclarar(top3)
         else:
-            resultado = self._fallback()
+            resultado = self._fallback(clave)
         resultado.update(intencion=intencion, confianza=confianza, top3=top3, contexto_usado=usa_contexto)
 
         if not guardrails.validar_salida(resultado["respuesta"]):
@@ -117,6 +126,24 @@ class ChatbotUPQ:
         """Nombre legible de una intención para la interfaz ("becas" -> "Becas")."""
         return self.config["etiquetas"].get(intencion, intencion.replace("_", " ").capitalize())
 
+    def tema(self, intencion: str) -> str:
+        """Nombre del tema para el fallback por tema ("admision" -> "admisión"); si no hay, la etiqueta."""
+        datos = self.temas_fallback.get(intencion)
+        return datos["tema"] if datos else self.etiqueta(intencion).lower()
+
+    def tema_de_la_pregunta(self, clave: str) -> str | None:
+        """Intención cuyo tema nombra la pregunta (texto ya limpio), o None.
+
+        Determinista: gana el tema con más palabras encontradas (una frase cuenta sus palabras, así
+        "cambio de carrera" pesa más que "carrera"); si empatan, el primero en el orden de la configuración.
+        """
+        mejor, puntos_mejor = None, 0
+        for intencion, patrones in self._patrones_tema.items():
+            puntos = sum(n for patron, n in patrones if patron.search(clave))
+            if puntos > puntos_mejor:
+                mejor, puntos_mejor = intencion, puntos
+        return mejor
+
     # ------------------------------------------------------------------ niveles
     def _contestar(self, texto: str, intencion: str) -> dict:
         corta = self.respuestas.get(intencion)
@@ -141,10 +168,23 @@ class ChatbotUPQ:
         sugerencias = [i for i, _ in top3 if i not in INTENCIONES_SOCIALES]
         if not sugerencias:
             return self._fallback()
-        return self._base(self.config["aclaracion"], "", ORIGEN_FALLBACK, NIVEL_ACLARACION,
+        mensaje = self.config["aclaracion"].format(tema=self.etiqueta(sugerencias[0]).lower())
+        return self._base(mensaje, "", ORIGEN_FALLBACK, NIVEL_ACLARACION,
                           es_fallback=True, sugerencias=sugerencias)
 
-    def _fallback(self) -> dict:
+    def _fallback(self, clave: str = "") -> dict:
+        """Fallback por tema si la pregunta nombra un tema conocido; si no, el genérico con contacto.
+
+        Solo se llama desde el nivel de confianza baja (y desde _aclarar/_contestar sin opciones); los
+        guardrails usan _guardrail, que nunca da fallback por tema.
+        """
+        intencion = self.tema_de_la_pregunta(clave) if clave else None
+        if intencion:
+            datos = self.temas_fallback[intencion]
+            mensaje = self.config["fallback_tema"].format(tema=datos["tema"], pagina=datos["pagina"],
+                                                          contacto=datos["contacto"])
+            return self._base(mensaje, datos["pagina"], ORIGEN_FALLBACK, NIVEL_FALLBACK, es_fallback=True,
+                              sugerencias=[intencion], fallback_tema=intencion)
         return self._base(self._mensaje_fallback(), self.config["fuente_fallback"],
                           ORIGEN_FALLBACK, NIVEL_FALLBACK, es_fallback=True)
 
@@ -173,7 +213,7 @@ class ChatbotUPQ:
             "intencion": None, "confianza": 0.0, "top3": [],
             "respuesta": respuesta, "fuente": fuente, "es_fallback": es_fallback,
             "origen": origen, "nivel": nivel, "fragmento": None, "herramienta": None, "sugerencias": [],
-            "contexto_usado": False,
+            "contexto_usado": False, "fallback_tema": None,
         }
         resultado.update(extra)
         return resultado

@@ -9,7 +9,8 @@ RUTA_REGISTRO = Path(__file__).resolve().parent.parent / "logs" / "consultas.jso
 LARGO_MAXIMO_TEXTO = 300
 # Lista blanca: cualquier otro campo del evento se descarta.
 # "nivel" (respuesta / aclaracion / fallback) permite separar después los "¿Quisiste decir…?" de los fallbacks.
-CAMPOS_PERMITIDOS = ("texto", "intencion", "confianza", "origen", "nivel", "es_fallback", "latencia_ms", "motivo")
+CAMPOS_PERMITIDOS = ("texto", "intencion", "confianza", "origen", "nivel", "es_fallback", "latencia_ms", "motivo",
+                     "fallback_tema")
 
 
 def registrar(evento, ruta=RUTA_REGISTRO):
