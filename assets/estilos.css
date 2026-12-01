@@ -196,8 +196,8 @@ header[data-testid="stHeader"] { display: none; }
   transform: translateX(-50%) rotate(45deg);
 }
 .st-key-globo p { margin: 0; color: var(--upq-texto); }
-.st-key-mascota_polo, .st-key-mascota_poli { align-items: center; padding-top: 6px; }
-.st-key-mascota_poli img { border-radius: 50%; }
+[class*="st-key-mascota_"] { align-items: center; padding-top: 6px; }
+[class*="st-key-mascota_"] img { border-radius: 50%; max-width: 160px; }
 /* En celular la mascota va chica a la izquierda del globo, y el piquito apunta hacia ella. */
 @media (max-width: 640px) {
   .st-key-inicio [data-testid="stColumn"]:first-child > [data-testid="stVerticalBlock"] {
@@ -205,13 +205,12 @@ header[data-testid="stHeader"] { display: none; }
     align-items: center;
     gap: 14px;
   }
-  .st-key-mascota_polo, .st-key-mascota_poli { padding-top: 0; }
+  [class*="st-key-mascota_"] { padding-top: 0; }
   /* Cada contenedor va dentro de un stLayoutWrapper: ese es el que se reparte el ancho. */
   .st-key-inicio [data-testid="stLayoutWrapper"]:has(> [class*="st-key-mascota_"]) { flex: 0 0 auto; width: auto; }
   .st-key-inicio [data-testid="stLayoutWrapper"]:has(> .st-key-globo) { flex: 1 1 0; min-width: 0; }
   /* st.image pone el ancho en línea: hace falta !important para achicarla. */
-  .st-key-mascota_polo img { width: 72px !important; }
-  .st-key-mascota_poli img { width: 72px !important; height: 72px; }
+  [class*="st-key-mascota_"] img { width: 72px !important; height: 72px; }
   .st-key-globo { flex: 1; padding: 12px 14px; }
   .st-key-globo p { font-size: .9rem; }
   .st-key-globo::after {
@@ -389,9 +388,9 @@ header[data-testid="stHeader"] { display: none; }
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) p,
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarCustom"]) p { color: #FFFFFF; }
 
-/* Avatares: Polo para el asistente; ícono blanco sobre rojo para el usuario. */
+/* Avatares: la mascota para el asistente; ícono oscuro sobre círculo blanco con borde para el usuario. */
 [data-testid="stChatMessageAvatarImage"] { width: 2.6rem; height: 2.6rem; border-radius: 50%; }
-[data-testid="stChatMessageAvatarCustom"] { background: var(--upq-rojo); color: #FFFFFF; border-radius: 50%; }
+[data-testid="stChatMessageAvatarCustom"] { background: #FFFFFF; color: #1F2937; border: 2px solid #1F2937; border-radius: 50%; }
 
 /* ---------------------------------------------------------------- botones de la conversación */
 .stButton > button {

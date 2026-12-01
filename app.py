@@ -12,8 +12,6 @@ from src.sugeridas import siguiente_tanda
 
 RAIZ = Path(__file__).resolve().parent
 LOGO = RAIZ / "assets" / "img" / "institucion" / "logo_upq.svg"
-# Mascota grande de la pantalla de inicio. Poli no tiene ilustración grande: se usa su avatar redondo.
-MASCOTA_GRANDE = {"polo": RAIZ / "assets" / "img" / "institucion" / "mascota_polo.png"}
 # Redes oficiales de la UPQ: (nombre, enlace, ícono de Font Awesome Free en assets/img/redes/).
 REDES = [
     ("Facebook", "https://www.facebook.com/UPQoficial", "facebook-f"),
@@ -210,9 +208,8 @@ if not estado.mensajes:
                 st.markdown(bot.config["bienvenida_mascota"].format(nombre=mascota["nombre"],
                                                                     sonido=mascota["sonido"]))
             with st.container(key=f"mascota_{estado.mascota}"):
-                grande = MASCOTA_GRANDE.get(estado.mascota)
-                # Poli solo tiene su avatar (160 px): se muestra a su tamaño real, sin agrandarlo.
-                st.image(str(grande or RAIZ / mascota["avatar"]), width=220 if grande else "content",
+                # Solo el avatar redondo de la mascota elegida, a su tamaño real (160 px) para que no se pixele.
+                st.image(str(RAIZ / mascota["avatar"]), width="content",
                          alt=f"{mascota['nombre']}, mascota de la UPQ")
         with derecha:
             st.markdown('<h1 class="upq-titulo">Asistente <span>UPQ</span></h1>'

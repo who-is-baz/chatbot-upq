@@ -62,6 +62,9 @@
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarCustom"]),
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: var(--osc-burbuja-usuario) !important; }
 
+/* Avatar del usuario: círculo blanco con ícono y borde oscuros, visible sobre la burbuja azul. */
+[data-testid="stChatMessageAvatarCustom"] { background: #FFFFFF !important; color: #0B1220 !important; border-color: #0B1220 !important; }
+
 /* Botones de la conversación ("Ver en grande", "¿Quisiste decir…?") */
 [data-testid="stMainBlockContainer"] .stButton > button {
   background: var(--osc-superficie) !important;
