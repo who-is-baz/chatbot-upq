@@ -140,3 +140,19 @@ Se alinearon con el README: `ingles_idiomas`, `movilidad_intercambio` y `bibliot
   (https://www.economia.gob.mx/datamexico/es/profile/institution/universidad-politecnica-de-queretaro), consultado el
   1-dic-2026: "En 2022, Universidad Politécnica De Querétaro tuvo 4,272 matriculados" y "En 2022, la institución tuvo
   742 egresados". Vigencia: "Dato 2022".
+  En diciembre 2026 el texto pasó a "en 2022 … tuvo 4,272 estudiantes matriculados y ese año egresaron 742" y aclara
+  que no es el total histórico, para no chocar con "unos 7,000 egresados" de F126.
+
+## 12. Costos por carrera, modalidad y posgrado (diciembre 2026)
+
+- **F085** (`costos_pagos`): se revisó la Convocatoria UPQ del 20-ene-2026 (PDF de queretaro.gob.mx, leído completo).
+  Lista los 7 programas en modalidad presencial y 5 en mixta, y da **un solo costo** del proceso de admisión
+  (15.93 UMA) para todos. Por eso F085 agrega: "El precio del proceso de admisión es el mismo en todas las carreras: la
+  convocatoria 2026 no distingue por carrera ni por modalidad", y su fuente suma esa convocatoria. La afirmación se
+  limita a la admisión: la convocatoria de reinscripción (inscripción y reinscripción, 45 UMA) está en upq.mx, que no se
+  pudo leer de forma automática, así que no se afirmó nada nuevo sobre ella.
+- **F151** (`costos_pagos`, costos de la maestría): no hay fuente nueva. Repite los montos de la convocatoria de
+  admisión a posgrado ene-abr 2027 que ya transcribe **F006** (admisión 23.14 UMA; inscripción 137.20, 123.48, 116.62 y
+  82.32 UMA según el tipo de aspirante), con su equivalente en pesos con la UMA 2026, y remite a posgrado@upq.edu.mx
+  (ext. 330) para los pagos de los cuatrimestres siguientes. Esa transcripción no trae una "colegiatura" por
+  cuatrimestre y el PDF original (upq.mx) no se pudo volver a leer, así que no se inventó ninguno.

@@ -43,7 +43,17 @@ PIDE_DETALLE = re.compile(r"materia|asignatura|cuatri|estadia")
 PIDE_ESTADIA = re.compile(r"\b(?:estadias?|estancias?)\b")
 # "coordinador de estadías de meca": pide a la persona (F148, lista general por carrera), no las estadías del plan.
 PIDE_COORDINADOR = re.compile(r"\b(?:coordina\w*|responsable)\b")
-INTENCION_CARRERAS, INTENCION_ESTADIAS = "oferta_educativa", "estadias"
+INTENCION_CARRERAS, INTENCION_ESTADIAS, INTENCION_COSTOS = "oferta_educativa", "estadias", "costos_pagos"
+
+# Costos: "cuánto cuesta la maestría" o "precio del posgrado de MIA" (ya sin acentos).
+PIDE_POSGRADO = re.compile(r"\b(?:maestrias?|posgrados?|mia|mista|mado)\b")
+TITULO_COSTO_POSGRADO = "Costos del posgrado"  # inicio del título del fragmento de costos de maestría (F151)
+# Costos: "cuánto cuesta meca", "precio de la ingeniería", "cuánto cuesta la mixta". La convocatoria 2026 no
+# distingue el costo por carrera ni por modalidad, así que van a los costos principales (F085).
+PIDE_CARRERA_O_MODALIDAD = re.compile(r"\b(?:carreras?|ingenierias?|mixta|sabatin[oa]s?|sabados?|escolarizada)\b")
+TITULO_COSTOS_PRINCIPALES = "Costos principales"  # inicio del título de F085
+# ...salvo que pida un trámite con precio propio: "título de ingeniería" (F133), "kárdex de meca" (F134).
+PIDE_TRAMITE = re.compile(r"\b(?:titul\w*|kardex|constancias?|credencial\w*|certificados?|ceremonia)\b")
 
 # Lugares (ya sin acentos) por donde pasa alguna ruta de transporte. "bernardo quintana" y "rosario" solos
 # no cuentan porque también describen dónde está la UPQ.
@@ -155,6 +165,31 @@ def _filtrar_por_alias(texto: str, indices):
     return (resumenes or filtrados), bool(resumenes) and bool(PIDE_DETALLE.search(limpiar_texto(texto)))
 
 
+def _filtrar_costos(texto: str, indices):
+    """Costos: posgrado, carrera o modalidad. Aquí no aplica el filtro de carrera (que manda al resumen de la carrera).
+
+    - Si nombra un posgrado y no un trámite con precio propio, es el costo de la maestría (F151); con trámite
+      ("título de posgrado") compiten los demás. Sin posgrado, F151 no compite: "cuánto cuesta la inscripción"
+      daba la inscripción a maestría.
+    - Si nombra una carrera o una modalidad y no un trámite con precio propio, son los costos principales (F085):
+      "precio de ingeniería en software" daba los precios de títulos (F133) por la palabra "precio".
+    Devuelve (índices, exacto); exacto es True si ya quedó un solo fragmento por regla.
+    """
+    limpio = limpiar_texto(texto)
+    tramite = PIDE_TRAMITE.search(limpio)
+    es_posgrado = [_df.at[i, "titulo"].startswith(TITULO_COSTO_POSGRADO) for i in indices]
+    if PIDE_POSGRADO.search(limpio) and not tramite:
+        posgrado = [i for i, es in zip(indices, es_posgrado) if es]
+        if posgrado:
+            return posgrado, True
+    indices = [i for i, es in zip(indices, es_posgrado) if not es]
+    if (_carreras_pedidas(texto) or PIDE_CARRERA_O_MODALIDAD.search(limpio)) and not tramite:
+        principales = [i for i in indices if _df.at[i, "titulo"].startswith(TITULO_COSTOS_PRINCIPALES)]
+        if principales:
+            return principales, True
+    return indices, False
+
+
 def _filtrar_por_ruta(texto: str, indices):
     """Los fragmentos de una ruta solo compiten si la pregunta nombra un lugar por donde pasa.
 
@@ -188,7 +223,11 @@ def buscar(texto: str, intencion: str, k: int = 1, umbral: float = UMBRAL_SIMILI
     indices = _df.index[_df["intencion"] == intencion]
     if len(indices) == 0:
         return []
-    indices, exacto = _filtrar_por_alias(texto, indices)
+    if intencion == INTENCION_COSTOS:
+        # Los costos no dependen de la carrera (F085): "cuánto cuesta meca" no debe ir al resumen de Mecatrónica.
+        indices, exacto = _filtrar_costos(texto, indices)
+    else:
+        indices, exacto = _filtrar_por_alias(texto, indices)
     indices, ruta_clara = _filtrar_por_ruta(texto, indices)
     if exacto or ruta_clara:
         umbral = 0.0  # ya está claro qué se pide: no hace falta que el texto se parezca

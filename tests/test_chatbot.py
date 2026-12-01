@@ -492,3 +492,55 @@ def test_costo_del_curso_introductorio_no_se_inventa(bot):
 def test_precios_de_la_upq_llegan_al_modelo(bot, texto):
     r = bot.responder(texto)
     assert r["origen"] != "guardrail" and r.get("motivo") is None
+
+
+# ---------------------------------------------------------------- costo + carrera, historia contra matrícula y reintentos
+# Ninguna de estas frases está en el corpus (lo comprueba test_frases_de_patrones_no_estan_en_el_corpus).
+COSTO_CARRERA = ["cuánto cuesta mecatrónica", "cuanto cuesta la carrera de ia", "precio de ingeniería en software",
+                 "colegiatura de administración", "cuánto pago en comercio internacional", "cuánto cuesta la mixta",
+                 "costo de la modalidad sabatina", "cuánto cuesta estudiar automotriz en la upq", "cuánto cuesta TI"]
+COSTO_MAESTRIA = ["cuanto cuesta la maestria", "cuánto cuesta el posgrado", "precio de la maestría MISTA"]
+ANTIGUEDAD = ["cuántos años tiene la politécnica de querétaro", "antigüedad de la upq",
+              "en qué año se fundó la universidad", "hace cuántos años que existe la upq"]
+MATRICULA = ["cuántos alumnos tiene la upq", "cuántos estudiantes hay en la upq", "cuántos alumnos hay en la upq",
+             "cuántos egresados tiene la upq"]
+REINTENTO = ["si no quedo puedo volver a intentarlo", "hay otro examen más adelante", "abren otra convocatoria",
+             "segundo periodo de admisión"]
+
+
+def test_frases_de_patrones_no_estan_en_el_corpus():
+    from src.preprocesamiento import limpiar_texto
+    corpus = set(pd.read_csv("data/corpus_upq.csv").texto.map(limpiar_texto))
+    todas = COSTO_CARRERA + COSTO_MAESTRIA + ANTIGUEDAD + MATRICULA + REINTENTO
+    assert [t for t in todas if limpiar_texto(t) in corpus] == []
+
+
+@pytest.mark.parametrize("texto", COSTO_CARRERA)
+def test_costo_de_carrera_o_modalidad_responde_f085(bot, texto):
+    # Antes: aclaración, o el resumen de la carrera (F007) con oferta_educativa.
+    r = bot.responder(texto)
+    assert r["nivel"] == "respuesta" and r["intencion"] == "costos_pagos"
+    assert r["fragmento"]["id"] == "F085"
+
+
+@pytest.mark.parametrize("texto", COSTO_MAESTRIA)
+def test_costo_de_maestria_responde_f151_con_contacto_de_posgrado(bot, texto):
+    r = bot.responder(texto)
+    assert r["nivel"] == "respuesta" and r["intencion"] == "costos_pagos"
+    assert r["fragmento"]["id"] == "F151" and "posgrado@upq.edu.mx" in r["respuesta"]
+
+
+@pytest.mark.parametrize("texto, esperado", [(t, "F126") for t in ANTIGUEDAD] + [(t, "F150") for t in MATRICULA])
+def test_antiguedad_va_a_historia_y_alumnos_a_matricula(bot, texto, esperado):
+    # Antes, "cuántos años tiene la upq" daba F150 y "cuántos alumnos tiene la upq" caía en fallback.
+    r = bot.responder(texto)
+    assert r["nivel"] == "respuesta" and r["intencion"] == "contacto_horarios"
+    assert r["fragmento"]["id"] == esperado
+
+
+@pytest.mark.parametrize("texto", REINTENTO)
+def test_reintento_de_admision_da_el_segundo_proceso(bot, texto):
+    # Antes: fallback o aclaración.
+    r = bot.responder(texto)
+    assert r["nivel"] == "respuesta" and r["intencion"] == "admision"
+    assert r["fragmento"]["id"] in {"F005", "F001"}

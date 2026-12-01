@@ -408,3 +408,63 @@ def test_f144_deja_la_procedencia_en_la_fuente():
     assert "Diana Yadira Pérez Mejía" in f144.texto
     assert "Gobierno" not in f144.texto and "comunicado" not in f144.texto
     assert "cuentapublica2025.queretaro.gob.mx" in f144.fuente and "Cuenta Pública 2025" in f144.fuente
+
+
+# ---------------------------------------------------------------- costos por carrera, modalidad y posgrado (F085, F151)
+@pytest.mark.parametrize("pregunta", [
+    "cuánto cuesta meca", "precio de ingeniería en software", "colegiatura de IDIA", "cuánto cuesta la mixta",
+    "costo de la modalidad sabatina", "cuánto se paga en comercio internacional por cuatrimestre",
+])
+def test_costo_de_una_carrera_o_modalidad_da_los_costos_principales(pregunta):
+    # Con costos_pagos no aplica el filtro de carrera: no va al resumen de la carrera ni a los precios de títulos.
+    assert buscar(pregunta, "costos_pagos")[0].id == "F085"
+
+
+@pytest.mark.parametrize("pregunta, esperado", [
+    ("qué precio tiene el título de meca", "F133"),      # trámite con precio propio, aunque nombre la carrera
+    ("cuánto cuesta la credencial de TI", "F132"),
+    ("cuánto cuesta el kárdex de meca", "F134"),
+    ("cuánto cuesta el título de posgrado", "F133"),
+    ("cuánto cuesta la inscripción", "F085"),            # sin posgrado, la inscripción a maestría no compite
+    ("cuánto cuesta la maestría", "F151"),
+    ("precio del posgrado de MADO", "F151"),
+])
+def test_costos_de_tramites_y_posgrado(pregunta, esperado):
+    assert buscar(pregunta, "costos_pagos")[0].id == esperado
+
+
+def test_costos_de_posgrado_no_inventan_montos():
+    # F151 solo repite los montos en UMA de la convocatoria de posgrado que ya transcribe F006.
+    import re
+    from src import recuperador
+    textos = recuperador._df.set_index("id")["texto"]
+    montos = set(re.findall(r"(\d+\.\d+) UMA", textos["F151"]))
+    assert montos and montos <= set(re.findall(r"(\d+\.\d+)", textos["F006"]))
+    assert "posgrado@upq.edu.mx" in textos["F151"]
+
+
+def test_f085_dice_que_el_costo_no_cambia_por_carrera():
+    from src import recuperador
+    f085 = recuperador._df.set_index("id").loc["F085"]
+    assert "no distingue por carrera ni por modalidad" in f085["texto"]
+    assert "Convocatoria UPQ, 20 ene 2026" in f085["fuente"]
+
+
+# ---------------------------------------------------------------- historia (F126) contra matrícula (F150)
+@pytest.mark.parametrize("pregunta, esperado", [
+    ("cuántos años tiene la upq", "F126"),     # antes F150 por "cuántos … tiene la UPQ"
+    ("qué antigüedad tiene la upq", "F126"),
+    ("desde cuándo existe la politécnica", "F126"),
+    ("cuántos alumnos tiene la upq", "F150"),
+    ("cuántos estudiantes hay", "F150"),
+    ("cuántos egresan cada año", "F150"),
+])
+def test_antiguedad_contra_matricula(pregunta, esperado):
+    assert buscar(pregunta, "contacto_horarios")[0].id == esperado
+
+
+def test_f150_dice_que_los_egresados_son_de_un_ano():
+    # Para no chocar con "unos 7,000 egresados" de la historia (F126).
+    from src import recuperador
+    texto = recuperador._df.set_index("id").at["F150", "texto"]
+    assert "en 2022" in texto and "egresaron 742" in texto
