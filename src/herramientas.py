@@ -68,6 +68,10 @@ PALABRAS_ENLACE = ("link", "liga", "enlace", "pagina", "sitio", "url", "web")
 # "quién es el rector" pide un nombre, no la extensión: lo contesta el fragmento de la rectora (F144).
 PIDE_NOMBRE = (" quien es ", " quien sera ", " como se llama ", " nombre del ", " nombre de la ")
 AREAS_CON_NOMBRE = {"Rectoría"}
+# "cuántos egresados tiene la upq" pide una cifra (F150), no el correo de Egresados.
+PIDE_CIFRA = (" cuantos ", " cuantas ")
+# "correo del coordinador de estadías de IDIA" pide la lista por carrera (F148), no Vinculación Académica.
+PIDE_COORDINADOR = " coordina"
 
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
          "octubre", "noviembre", "diciembre")
@@ -85,6 +89,10 @@ def elegir(intencion: str, texto: str):
     pide_contacto = any(p in limpio for p in PALABRAS_CONTACTO)
     if (areas and areas[0] in AREAS_CON_NOMBRE and not pide_contacto
             and any(p in limpio for p in PIDE_NOMBRE)):
+        return None
+    if areas and not pide_contacto and any(p in limpio for p in PIDE_CIFRA):
+        return None
+    if intencion == "estadias" and PIDE_COORDINADOR in limpio:
         return None
     if areas and (intencion == "contacto_horarios" or pide_contacto):
         return "contacto", {"area": areas[0]}

@@ -19,6 +19,7 @@ Revisión del ZIP `DOCUMENTOS UPQ.zip` (190 archivos) del 25 de noviembre de 202
 | becas, movilidad_intercambio | Becas y convocatorias internacionales · Movilidad · Internacionalización · Convenios | 2025 |
 | costos_pagos | Reactivar o liberar pagos 2026 · Facturación · UMA 2026 (INEGI) | 2026 |
 | estadias | Planes 2024 · Página Estancias y Estadías · Manual SII estancias | ver contradicción 1 |
+| estadias | Vinculación UPQ: Registro de Estancias y Estadías (documento entregado a estudiantes, sin URL pública) | Cuatrimestre may-ago 2026 |
 | servicio_social | Reglamento (arts. 78-84) · Infografía Servicio Social · Preguntas frecuentes | Vigente |
 | titulacion | Convocatoria de Titulación Licenciatura oct 2026 | oct 2026 |
 | ingles_idiomas | Temario Inglés-Alemán SD2025 · Business English · Reubicación de inglés · Peace Corps | Precios 2025 |
@@ -26,6 +27,7 @@ Revisión del ZIP `DOCUMENTOS UPQ.zip` (190 archivos) del 25 de noviembre de 202
 | ubicacion_transporte | Convocatoria transporte SD2026 · Rutas de transporte 2026 · Mapa de ubicación | 2026 |
 | contacto_horarios | Directorio upq.mx · correos de las convocatorias · redes de los carteles 2026 | 2026 |
 | biblioteca_actividades | Desarrollo Humano · Representativos · Catálogo de instalaciones | 2026 |
+| contacto_horarios | DataMéxico (Secretaría de Economía), perfil de la UPQ: matrícula y egresados | Dato 2022 |
 | contacto_horarios | Decreto de Creación (POGEQ 25 oct 2005) · Historia · Filosofía · Mascotas · Difusión de vacantes · Convocatorias PTC 2026 | — |
 
 Los escaneados (preguntas frecuentes, servicio social, credencial, pagos, estacionamiento, dual, lineamientos de becas) se leyeron por OCR y se revisaron a mano contra la imagen.
@@ -116,3 +118,25 @@ Se alinearon con el README: `ingles_idiomas`, `movilidad_intercambio` y `bibliot
   upq.mx no se pudo leer para confirmarlo.
 - **F111:** el título cambió de "Cursos sabatinos…" a "Cursos o clases sabatinas…" porque, al agregar F141-F144, cambian
   los pesos del recuperador y "hay clases de inglés" se quedaba en 0.099 de similitud, debajo del umbral de 0.10.
+
+## 11. Estancias y estadías y matrícula (diciembre 2026)
+
+- **F145 a F149** (`estadias`): documento **"Vinculación UPQ: Registro de Estancias y Estadías"** (mayo-agosto 2026),
+  **entregado a estudiantes; no tiene URL pública**. El equipo lo transcribió y los fragmentos usan solo esa
+  transcripción. La columna fuente cita https://www.upq.mx/Vinculacion#/ (la página del área) y el nombre del
+  documento. Vigencia: "Proceso del cuatrimestre mayo-agosto 2026; las fechas cambian cada cuatrimestre: confírmalas
+  con tu coordinador". No se copiaron fechas concretas.
+  - F145: pasos de registro (SII, pre-registro, buscar empresa, manual de usuario).
+  - F146: registro de una empresa propia (Registro de Empresas, documentos de persona moral o física, régimen fiscal,
+    instituciones públicas).
+  - F147: carta de presentación (correo o formulario; solo con reinscripción vigente).
+  - F148: coordinadores de estancias y estadías de los 7 programas, en **un solo fragmento general**. Con los alias
+    de carrera entre paréntesis en el título, el filtro de carreras del recuperador lo escondía de "quién es el
+    coordinador de estadías" (sin carrera) y "coordinador de estadías de mecatrónica" se iba a las estadías del plan
+    (F042). Los nombres de programa vienen como en el documento (algunos son nombres anteriores, ver contradicción 3).
+    El correo de Mecatrónica viene con `@upq.mx` (`arturo.hernandez@upq.mx`) y se dejó así (ver contradicción 7).
+  - F149: etapas del cuatrimestre en orden (F01, asesor, F02, encuesta, carta de liberación, reporte final).
+- **F150** (`contacto_horarios`, cuántos alumnos tiene la UPQ): DataMéxico, Secretaría de Economía
+  (https://www.economia.gob.mx/datamexico/es/profile/institution/universidad-politecnica-de-queretaro), consultado el
+  1-dic-2026: "En 2022, Universidad Politécnica De Querétaro tuvo 4,272 matriculados" y "En 2022, la institución tuvo
+  742 egresados". Vigencia: "Dato 2022".

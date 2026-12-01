@@ -41,6 +41,8 @@ _NOMBRE_CARRERA = re.compile(r"\b(" + "|".join(NOMBRES_CARRERAS) + r")\b")
 # La pregunta (o el título) habla de materias, cuatrimestres o estadías, no del resumen de la carrera.
 PIDE_DETALLE = re.compile(r"materia|asignatura|cuatri|estadia")
 PIDE_ESTADIA = re.compile(r"\b(?:estadias?|estancias?)\b")
+# "coordinador de estadías de meca": pide a la persona (F148, lista general por carrera), no las estadías del plan.
+PIDE_COORDINADOR = re.compile(r"\b(?:coordina\w*|responsable)\b")
 INTENCION_CARRERAS, INTENCION_ESTADIAS = "oferta_educativa", "estadias"
 
 # Lugares (ya sin acentos) por donde pasa alguna ruta de transporte. "bernardo quintana" y "rosario" solos
@@ -178,8 +180,11 @@ def buscar(texto: str, intencion: str, k: int = 1, umbral: float = UMBRAL_SIMILI
     # Las estadías viven en dos intenciones: las de cada carrera en oferta_educativa y la explicación
     # general en estadias. Sin esto, "qué son las estadías" con oferta_educativa daba las de una carrera
     # al azar, y "estadías de IDIA" con estadias daba la explicación general.
-    if intencion in (INTENCION_CARRERAS, INTENCION_ESTADIAS) and PIDE_ESTADIA.search(limpiar_texto(texto)):
-        intencion = INTENCION_CARRERAS if _carreras_pedidas(texto) else INTENCION_ESTADIAS
+    # Excepción: si pide al coordinador o responsable, se queda en estadias aunque nombre la carrera.
+    limpio = limpiar_texto(texto)
+    if intencion in (INTENCION_CARRERAS, INTENCION_ESTADIAS) and PIDE_ESTADIA.search(limpio):
+        pide_carrera = _carreras_pedidas(texto) and not PIDE_COORDINADOR.search(limpio)
+        intencion = INTENCION_CARRERAS if pide_carrera else INTENCION_ESTADIAS
     indices = _df.index[_df["intencion"] == intencion]
     if len(indices) == 0:
         return []
