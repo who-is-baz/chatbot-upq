@@ -23,7 +23,8 @@ TRAMITES_AJENOS = {"predial", "tenencia", "cfe"}
 FRASES_TRAMITES = ("licencia de manejo", "licencia de conducir", "verificacion vehicular", "verificacion del carro")
 # Precios de cosas ajenas: "cuánto cuesta un iphone" se respondía con los costos de la UPQ (confianza 0.85).
 # Se rechaza si pide un precio y lo que queda de la pregunta no nombra nada de la UPQ (lista blanca).
-PIDE_PRECIO = re.compile(r"\b(?:cuanto (?:me |nos |te )?(?:cuesta|cuestan|vale|valen|sale|salen|cobran)|precios?)\b")
+PIDE_PRECIO = re.compile(
+    r"\b(?:cuanto (?:me |nos |te )?(?:cuesta|cuestan|vale|valen|sale|salen|cobra|cobran)|precios?)\b")
 # Raíces (ya sin acentos) de cosas de la UPQ: se comparan con el inicio de cada palabra, así "titularm" o
 # "inscripcion" cuentan aunque estén cortadas o mal escritas al final.
 RAICES_UPQ = (
@@ -36,6 +37,13 @@ RAICES_UPQ = (
     "movilid", "intercamb", "servicio", "seguro", "sii", "bibliotec", "cafeter", "gimnas", "deport", "taller",
     "club", "semestre", "estancia", "dual", "egres",
 )
+# Cosas que también existen fuera de la UPQ ("un seguro de auto", "un gimnasio en Juriquilla", "un estacionamiento
+# en el centro"): solo cuentan como de la UPQ si la pregunta trae un ancla de la UPQ ("el estacionamiento de la
+# UPQ", "el gimnasio de la universidad") o si no dice "un/una" ("cuánto cuesta el seguro facultativo").
+RAICES_AMBIGUAS = ("seguro", "gimnas", "estacionam")
+ANCLAS_UPQ = {"upq", "universidad", "uni", "escuela", "alumno", "alumnos", "estudiante", "estudiantes"}
+FRASES_ANCLA_UPQ = ("para los de la",)
+ARTICULOS_INDEFINIDOS = {"un", "una", "unos", "unas"}
 # Palabras que no nombran nada: "cuánto cuesta?" o "cuánto cuesta al mes" no son precios ajenos.
 PALABRAS_VACIAS = {
     "a", "al", "el", "la", "los", "las", "un", "una", "unos", "unas", "de", "del", "en", "y", "o", "que", "se", "lo",
@@ -212,12 +220,22 @@ def pide_precio_ajeno(texto):
 
     Es de la UPQ si alguna palabra está en VOCABULARIO_UPQ o empieza con una raíz de RAICES_UPQ. Si fuera de la
     frase de precio solo quedan palabras vacías ("¿cuánto cuesta?"), no se rechaza: lo decide el modelo.
+    "seguro", "gimnasio" y "estacionamiento" son de la UPQ solo con un ancla de la UPQ o sin "un/una" (RAICES_AMBIGUAS).
     """
     limpio = limpiar_texto(texto)
     if not PIDE_PRECIO.search(limpio):
         return False
+    palabras = set(limpio.split())
+    ambiguas_de_la_upq = (bool(palabras & ANCLAS_UPQ) or any(f in limpio for f in FRASES_ANCLA_UPQ)
+                          or not palabras & ARTICULOS_INDEFINIDOS)
+
+    def es_de_la_upq(palabra):
+        if palabra.startswith(RAICES_AMBIGUAS):
+            return ambiguas_de_la_upq
+        return palabra in VOCABULARIO_UPQ or palabra.startswith(RAICES_UPQ)
+
     resto = set(PIDE_PRECIO.sub(" ", limpio).split()) - PALABRAS_VACIAS
-    return bool(resto) and not any(p in VOCABULARIO_UPQ or p.startswith(RAICES_UPQ) for p in resto)
+    return bool(resto) and not any(es_de_la_upq(p) for p in resto)
 
 
 def esta_en_otro_idioma(texto):

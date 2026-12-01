@@ -172,6 +172,34 @@ def test_precios_ajenos_siguen_rechazandose(texto):
     assert g.validar_entrada(texto)[0::2] == (False, g.TRAMITE_AJENO)
 
 
+# "cobra" y "vale" en singular, y las palabras ambiguas (seguro, gimnasio, estacionamiento): solo son de la UPQ
+# con un ancla de la UPQ o sin "un/una".
+@pytest.mark.parametrize("texto", ["cuánto cobra un uber", "cuánto vale un uber", "cuánto cobra el uber"])
+def test_cobra_y_vale_en_singular_son_frase_de_precio(texto):
+    assert g.PIDE_PRECIO.search(g.limpiar_texto(texto))
+    assert g.validar_entrada(texto)[0::2] == (False, g.TRAMITE_AJENO)
+
+
+@pytest.mark.parametrize("texto", [
+    "cuánto cuesta un seguro de auto", "cuánto cobra un gimnasio en juriquilla",
+    "cuánto cuesta un estacionamiento en el centro",
+])
+def test_seguro_gimnasio_y_estacionamiento_con_articulo_indefinido_son_ajenos(texto):
+    assert g.pide_precio_ajeno(texto)
+    assert g.validar_entrada(texto)[0::2] == (False, g.TRAMITE_AJENO)
+
+
+@pytest.mark.parametrize("texto", [
+    "cuánto cuesta el estacionamiento de la upq", "hay seguro para alumnos", "cuánto cuesta el gimnasio de la universidad",
+    "cuánto cuesta el seguro facultativo",  # sin "un/una"
+    "cuánto cuesta un seguro para estudiantes", "cuánto cuesta un estacionamiento en la uni",
+    "cuánto cobran por un gimnasio para los de la upq",
+])
+def test_seguro_gimnasio_y_estacionamiento_de_la_upq_pasan(texto):
+    assert not g.pide_precio_ajeno(texto)
+    assert g.validar_entrada(texto)[0]
+
+
 def test_precios_de_fuera_de_alcance_siguen_rechazandose():
     fuera = pd.read_csv("data/fuera_de_alcance.csv")
     de_precio = [t for t in fuera.texto if g.PIDE_PRECIO.search(g.limpiar_texto(t))]

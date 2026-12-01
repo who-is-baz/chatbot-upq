@@ -144,6 +144,25 @@
     "biblioteca_actividades": "Biblioteca, deporte y cultura",
     "orientacion_vocacional": "Orientación vocacional"
   },
+  "conversacion": {
+    "confirmacion": {
+      "frases": ["ok", "okay", "va", "sale", "sí", "si", "ajá", "entendido", "perfecto", "órale", "listo", "vale", "ya", "bien"],
+      "respuesta": "¡Va! ¿Qué más quieres saber de la UPQ?"
+    },
+    "no_entendi": {
+      "frases": ["no entendí", "no le entiendo", "no me quedó claro", "explícame", "más fácil", "cómo?"],
+      "respuesta": "Perdón, te lo digo de otra forma: ¿qué parte no quedó clara? También puedes elegir un tema."
+    },
+    "mas": {
+      "frases": ["cuéntame más", "más info", "y qué más", "algo más"],
+      "respuesta": "Claro, ¿te interesa alguna de estas preguntas?",
+      "respuesta_tema": "Claro, sobre {tema} te puedo contestar esto:"
+    },
+    "negacion": {
+      "frases": ["no", "nada", "no gracias"],
+      "respuesta": "Está bien. Si te surge otra duda, aquí estoy."
+    }
+  },
   "preguntas_sugeridas": [
     "¿Cuándo es el examen de admisión?",
     "¿Qué carreras tiene la UPQ?",

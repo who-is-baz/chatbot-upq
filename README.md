@@ -54,6 +54,9 @@ Entrada del usuario
 [Guardrails de entrada] ── rechazada ──► mensaje seguro (origen: guardrail)
    │
    ▼
+[Conversación corta] ── el mensaje completo es "ok", "no entendí", "cuéntame más", "no"… ──► respuesta fija
+   │                                                                   con botones (origen: conversacion)
+   ▼
 [Caché] ── acierto ──► respuesta guardada (origen: cache)
    │
    ▼
@@ -192,7 +195,7 @@ confundiría con preguntas válidas. A la salida, se rechaza cualquier respuesta
 como no verificada (`[PENDIENTE]`).
 
 **Precios ajenos.** "¿Cuánto cuesta un iPhone?" se respondía con los costos de la UPQ (confianza 0.85). Ahora, si la
-pregunta pide un precio ("cuánto cuesta/cuestan/vale/sale", "precio") y lo que queda, sin palabras vacías, no tiene
+pregunta pide un precio ("cuánto cuesta/cuestan/vale/sale/cobra", "precio") y lo que queda, sin palabras vacías, no tiene
 ninguna raíz de una lista blanca de cosas de la UPQ (examen, ficha, inscri-, reinscri-, colegiatura, cuatri-, carrera,
 maestr-, titul-, credencial, kárdex, constancia, certificado, transporte, camión, estacionamiento, curso, inglés,
 alemán, TOEFL, casillero, upq, universidad, escuela…), se rechaza con el mismo mensaje de trámite ajeno. Se usan
@@ -200,6 +203,21 @@ raíces para tolerar palabras cortadas ("cuánto cuesta titularm"). "¿Cuánto c
 decide el modelo. Ninguna frase del corpus ni ninguna pregunta válida de los 4 sets cae en esta regla; sí caen
 "cuánto cuesta un iphone" (informes), "cuanto cuesta tramitar el pasaporte" (estrés) y "cuánto cuesta un boleto de
 avión a Cancún" (`fuera_de_alcance.csv`).
+
+"Seguro", "gimnasio" y "estacionamiento" también existen fuera de la UPQ, así que solo cuentan como de la UPQ si la
+pregunta trae un ancla (upq, universidad, uni, escuela, alumno(s), estudiante(s), "para los de la") o si no dice
+"un/una/unos/unas": se rechazan "cuánto cuesta un seguro de auto", "cuánto cobra un gimnasio en Juriquilla" y "cuánto
+cuesta un estacionamiento en el centro"; pasan "cuánto cuesta el estacionamiento de la UPQ" y "cuánto cuesta el
+gimnasio de la universidad".
+
+**Conversación corta.** Un mensaje que es *completo* una de las frases de `config/asistente.json` (clave
+`conversacion`, comparado ya limpio: sin acentos ni signos) se contesta antes del clasificador y después de los
+guardrails; nunca por subcadena ("no me quedó claro cómo pagar" sigue su camino normal). Hay 4 grupos:
+confirmación ("ok", "va", "sale", "sí"…: "¡Va! ¿Qué más quieres saber de la UPQ?" y, si hay tema anterior, un botón con
+una pregunta relacionada que no haya hecho), "no entendí" (botón para volver al tema anterior), "más" ("cuéntame más":
+hasta 3 preguntas sugeridas de la intención anterior, o 5 sugeridas si no hay tema o ya las hizo todas) y negación
+("no", "nada", "no gracias"). La respuesta tiene origen `conversacion`, nivel `respuesta`, sin fuente, y no cambia el
+tema de la conversación (`ultima_intencion`). Los botones viajan en `botones`.
 
 ### Fallback por tema (`config/asistente.json`, clave `fallback_por_tema`)
 En confianza baja, antes del fallback genérico, se buscan palabras de 16 temas (admisión, carreras y posgrados, becas,
@@ -313,7 +331,7 @@ las consultas reales de usuarios.
   preguntas suelen ir al fallback.
 - **Reglas finitas:** los guardrails se basan en listas de palabras y patrones; una grosería o una institución que no
   esté en la lista pasa al modelo. Lo mismo con los precios ajenos: "cuánto cuesta el uniforme" pasa porque "uni" es
-  raíz de la lista blanca, y "cuánto cobra un uber" pasa porque "cobra" no es una frase de precio.
+  raíz de la lista blanca, y "cuánto cuesta un uniforme de fútbol" también.
 - **Huecos que se quedan en "¿Quisiste decir…?":** el fallback por tema solo actúa con confianza baja. De las 15
   preguntas tipo "hueco" de informes, 7 tienen confianza media (por ejemplo, "cuántos alumnos aceptan" o "horario de
   servicios escolares") y siguen mostrando la aclaración con 3 botones, no la página y el contacto del tema.
@@ -489,13 +507,14 @@ assets/                      estilos (normal y oscuro), logo, mascotas, íconos 
 
 ## Contrato entre módulos
 
-`ChatbotUPQ.responder(texto, contexto=None, carrera=None) -> dict` con: `intencion`, `confianza`, `respuesta`, `fuente`,
-`es_fallback`, `top3`, `origen` (`guardrail` | `cache` | `modelo` | `modelo+fragmento` | `fallback`), `nivel` (`respuesta` |
+`ChatbotUPQ.responder(texto, contexto=None, carrera=None, textos_usuario=None) -> dict` con: `intencion`, `confianza`, `respuesta`, `fuente`,
+`es_fallback`, `top3`, `origen` (`guardrail` | `conversacion` | `cache` | `modelo` | `modelo+fragmento` | `fallback`), `nivel` (`respuesta` |
 `aclaracion` | `fallback`), `fragmento` (con la `intencion` del fragmento), `herramienta`, `sugerencias`, `contexto_usado`,
 `fallback_tema` (la intención del fallback por tema, o `None`), `carrera_usada` (el alias de la carrera de la conversación
-con que se buscó, o `None`) y `latencia_ms`. `carrera` es la última carrera que nombró el usuario: solo se usa si la
+con que se buscó, o `None`), `botones` (solo en la conversación corta: `[{"etiqueta", "pregunta"}]` o
+`[{"etiqueta", "intencion"}]`), `conversacion` (el grupo de la conversación corta, o `None`) y `latencia_ms`. `carrera` es la última carrera que nombró el usuario: solo se usa si la
 pregunta no nombra otra y la intención es `oferta_educativa` o `estadias` ("y sus estadías" después de "de qué trata
-meca"); la respuesta empieza con "Sobre <carrera>:".
+meca"); la respuesta empieza con "Sobre <carrera>:". `textos_usuario` (lo que el usuario ya escribió) solo evita repetir preguntas en los botones de la conversación corta.
 
 | Módulo | Función pública |
 |---|---|

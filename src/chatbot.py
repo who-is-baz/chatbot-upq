@@ -1,6 +1,7 @@
 """Orquestador: une guardrails, caché, router, herramientas y recuperador en una sola llamada.
 
-Flujo y 3 niveles según la confianza del router (umbrales en models/config.json):
+Flujo: guardrails -> conversación corta ("ok", "no gracias") -> caché -> router, y 3 niveles según la confianza
+del router (umbrales en models/config.json):
   confianza >= umbral_alto           -> respuesta (herramienta, fragmento oficial o respuesta corta)
   umbral_bajo <= confianza < alto    -> respuesta con el mejor fragmento de la intención top-1 si su similitud con
                                         la pregunta es >= umbral_fragmento (origen "modelo+fragmento"); si no,
@@ -26,8 +27,10 @@ RAIZ = Path(__file__).resolve().parent.parent
 # Valores de origen y nivel que devuelve responder()
 ORIGEN_GUARDRAIL, ORIGEN_CACHE, ORIGEN_MODELO, ORIGEN_FALLBACK = "guardrail", "cache", "modelo", "fallback"
 ORIGEN_MODELO_FRAGMENTO = "modelo+fragmento"  # confianza media, pero con un fragmento muy parecido a la pregunta
+ORIGEN_CONVERSACION = "conversacion"  # "ok", "no entendí", "cuéntame más", "no gracias": ver config "conversacion"
 NIVEL_RESPUESTA, NIVEL_ACLARACION, NIVEL_FALLBACK = "respuesta", "aclaracion", "fallback"
 INTENCIONES_SOCIALES = {"saludo", "despedida", "agradecimiento"}
+MAX_BOTONES_TEMA, MAX_BOTONES_GENERALES = 3, 5  # preguntas sugeridas en los botones de "cuéntame más"
 MAX_PALABRAS_SEGUIMIENTO = 5  # memoria corta: solo preguntas de seguimiento cortas
 # La carrera de la conversación solo se usa en estas intenciones ("y sus estadías", "y en tercero");
 # en costos, becas, etc. se ignora (los costos no dependen de la carrera).
@@ -77,6 +80,11 @@ class ChatbotUPQ:
         self.fallbacks = [fallback] if isinstance(fallback, str) else list(fallback)
         self._ultimo_fallback = None
         self._sugeridas_por_intencion = None  # se calcula la primera vez que se pide
+        # Conversación corta: frase completa ya limpia -> tipo ("confirmacion", "no_entendi", "mas", "negacion").
+        self._frases_conversacion = {
+            limpiar_texto(frase): tipo
+            for tipo, datos in self.config.get("conversacion", {}).items() for frase in datos["frases"]
+        }
         # Fallback por tema: por cada intención, un patrón por palabra o frase (ya limpias, palabra completa).
         self.temas_fallback = self.config.get("fallback_por_tema", {})
         self._patrones_tema = {
@@ -86,7 +94,8 @@ class ChatbotUPQ:
         }
 
     # ------------------------------------------------------------------ API pública
-    def responder(self, texto, contexto: str | None = None, carrera: str | None = None) -> dict:
+    def responder(self, texto, contexto: str | None = None, carrera: str | None = None,
+                  textos_usuario: list[str] | None = None) -> dict:
         """Recibe la pregunta del usuario y devuelve el dict del contrato (ver README).
 
         contexto: la intención de la respuesta anterior en esta conversación (memoria corta). Sirve para
@@ -94,6 +103,12 @@ class ChatbotUPQ:
         carrera: alias de la última carrera que nombró el usuario (recuperador.carreras_pedidas). Si la pregunta
         no nombra carrera y la intención final es oferta_educativa o estadias, se busca con esa carrera
         ("y sus estadías" después de "de qué trata meca"); el resultado lo dice en "carrera_usada".
+        textos_usuario: lo que el usuario ha escrito en la conversación; solo sirve para no sugerirle en los botones de
+        la conversación corta una pregunta que ya hizo.
+
+        Si el mensaje completo es una frase de la conversación corta ("ok", "no entendí", "cuéntame más", "no"),
+        contesta en el momento, sin router, con origen "conversacion", nivel "respuesta", sin fuente y con los
+        botones en "botones": [{"etiqueta", "pregunta"}] (se envía como pregunta) o [{"etiqueta", "intencion"}].
         """
         inicio = time.perf_counter()
 
@@ -102,6 +117,9 @@ class ChatbotUPQ:
             return self._cerrar(self._guardrail(motivo), inicio, texto)
 
         clave = limpiar_texto(texto)
+        tipo_conversacion = self._frases_conversacion.get(clave)
+        if tipo_conversacion:
+            return self._cerrar(self._conversar(tipo_conversacion, contexto, textos_usuario or []), inicio, texto)
         # La carrera de la conversación solo cuenta si la pregunta no nombra otra.
         carrera = carrera if carrera and not recuperador.carreras_pedidas(texto) else None
         # Con carrera en contexto, la misma pregunta puede tener otra respuesta: no se lee de la caché.
@@ -144,11 +162,8 @@ class ChatbotUPQ:
         textos_usuario: lo que el usuario ha escrito en la conversación. top3: el de la última respuesta.
         """
         todas = self.config["preguntas_sugeridas"]
-        if self._sugeridas_por_intencion is None:
-            self._sugeridas_por_intencion = sugeridas.agrupar_por_intencion(
-                todas, lambda p: router.predecir(limpiar_texto(p))["intencion"])
         hechas = sugeridas.preguntas_ya_hechas(todas, textos_usuario, limpiar_texto)
-        return sugeridas.sugerencia_relacionada(self._sugeridas_por_intencion, top3, hechas, todas)
+        return sugeridas.sugerencia_relacionada(self._agrupar_sugeridas(), top3, hechas, todas)
 
     def responder_intencion(self, intencion: str, texto: str = "") -> dict:
         """Contesta una intención elegida por el usuario en el "¿Quisiste decir…?"."""
@@ -178,6 +193,44 @@ class ChatbotUPQ:
             if puntos > puntos_mejor:
                 mejor, puntos_mejor = intencion, puntos
         return mejor
+
+    # ------------------------------------------------------------------ conversación corta
+    def _agrupar_sugeridas(self) -> dict[str, list[str]]:
+        """Las preguntas sugeridas agrupadas por la intención que les da el router (se calcula una vez)."""
+        if self._sugeridas_por_intencion is None:
+            self._sugeridas_por_intencion = sugeridas.agrupar_por_intencion(
+                self.config["preguntas_sugeridas"], lambda p: router.predecir(limpiar_texto(p))["intencion"])
+        return self._sugeridas_por_intencion
+
+    def _conversar(self, tipo: str, contexto: str | None, textos_usuario: list[str]) -> dict:
+        """Respuesta fija a un mensaje corto de conversación; los botones dependen del tema anterior (contexto).
+
+        No es una respuesta con información oficial: sin fuente, sin intención y sin alimentar la memoria corta.
+        """
+        datos = self.config["conversacion"][tipo]
+        tema = contexto if contexto and contexto not in INTENCIONES_SOCIALES else None
+        mensaje, botones = datos["respuesta"], []
+        if tipo == "confirmacion" and tema:
+            pregunta = self.sugerencia_relacionada(textos_usuario, [(tema, 1.0)])
+            botones = [self._boton_pregunta(pregunta)] if pregunta else []
+        elif tipo == "no_entendi" and tema:
+            botones = [{"etiqueta": f"Volver a {self.tema(tema)}", "intencion": tema}]
+        elif tipo == "mas":
+            hechas = sugeridas.preguntas_ya_hechas(self.config["preguntas_sugeridas"], textos_usuario, limpiar_texto)
+            preguntas = [p for p in self._agrupar_sugeridas().get(tema, []) if p not in hechas][:MAX_BOTONES_TEMA]
+            if preguntas:
+                mensaje = datos["respuesta_tema"].format(tema=self.tema(tema))
+            else:  # sin tema, o sin preguntas nuevas de ese tema: las sugeridas de la pantalla de inicio
+                pendientes = [p for p in self.config["preguntas_sugeridas"] if p not in hechas]
+                preguntas = sugeridas.siguiente_tanda(pendientes or self.config["preguntas_sugeridas"], [],
+                                                      MAX_BOTONES_GENERALES)[0]
+            botones = [self._boton_pregunta(p) for p in preguntas]
+        return self._base(mensaje, "", ORIGEN_CONVERSACION, NIVEL_RESPUESTA, confianza=1.0,
+                          botones=botones, conversacion=tipo)
+
+    @staticmethod
+    def _boton_pregunta(pregunta: str) -> dict:
+        return {"etiqueta": pregunta, "pregunta": pregunta}
 
     # ------------------------------------------------------------------ niveles
     def _contestar(self, texto: str, intencion: str, carrera: str | None = None) -> dict:
@@ -306,7 +359,7 @@ class ChatbotUPQ:
             "intencion": None, "confianza": 0.0, "top3": [],
             "respuesta": respuesta, "fuente": fuente, "es_fallback": es_fallback,
             "origen": origen, "nivel": nivel, "fragmento": None, "herramienta": None, "sugerencias": [],
-            "contexto_usado": False, "fallback_tema": None, "carrera_usada": None,
+            "contexto_usado": False, "fallback_tema": None, "carrera_usada": None, "botones": [], "conversacion": None,
         }
         resultado.update(extra)
         return resultado

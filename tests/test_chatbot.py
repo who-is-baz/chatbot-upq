@@ -664,3 +664,99 @@ def test_coordinador_con_la_carrera_de_la_conversacion():
 def test_con_quien_hablo_sin_carrera_sigue_dando_vinculacion(bot):
     r = bot.responder("con quién hablo de mi estadía")
     assert r["herramienta"] == "contacto" and "vinculacion.academica@upq.edu.mx" in r["respuesta"]
+
+
+# ---------------------------------------------------------------- conversación corta (determinista, sin router)
+GRUPOS_CONVERSACION = {
+    "confirmacion": ["ok", "okay", "va", "sale", "sí", "si", "ajá", "entendido", "perfecto", "órale", "listo", "vale",
+                     "ya", "bien", "¡Ok!", "  OKAY  ", "Sí."],
+    "no_entendi": ["no entendí", "no le entiendo", "no me quedó claro", "explícame", "más fácil", "cómo?", "¿Cómo?"],
+    "mas": ["cuéntame más", "más info", "y qué más", "algo más", "Cuéntame más!"],
+    "negacion": ["no", "nada", "no gracias", "No, gracias."],
+}
+TEXTOS_CONVERSACION = [(t, tipo) for tipo, textos in GRUPOS_CONVERSACION.items() for t in textos]
+
+
+@pytest.fixture
+def sin_router(bot, monkeypatch):
+    """Si la conversación corta llegara al router, la prueba falla: se contesta antes del clasificador."""
+    bot._agrupar_sugeridas()  # el agrupado de las sugeridas sí usa el router, una vez; no es clasificar el mensaje
+    def no_debe_llamarse(_):
+        raise AssertionError("la conversación corta no debe pasar por el router")
+    monkeypatch.setattr(router, "predecir", no_debe_llamarse)
+
+
+@pytest.mark.parametrize("texto, tipo", TEXTOS_CONVERSACION)
+def test_conversacion_corta_responde_sin_router(bot, sin_router, texto, tipo):
+    r = bot.responder(texto, contexto="becas")
+    assert (r["origen"], r["nivel"], r["conversacion"]) == ("conversacion", "respuesta", tipo)
+    assert r["fuente"] == "" and not r["es_fallback"] and r["fragmento"] is None and r["herramienta"] is None
+    assert r["respuesta"] == bot.config["conversacion"][tipo].get("respuesta") or tipo == "mas"
+
+
+def test_confirmacion_ofrece_la_sugerencia_relacionada_o_nada(bot):
+    r = bot.responder("ok", contexto="becas")
+    assert r["respuesta"] == "¡Va! ¿Qué más quieres saber de la UPQ?"
+    assert r["botones"] == [{"etiqueta": "¿Qué tipos de becas hay?", "pregunta": "¿Qué tipos de becas hay?"}]
+    # Si ya la hizo, ofrece otra; sin tema anterior (o con uno social), sin botón.
+    r = bot.responder("ok", contexto="becas", textos_usuario=["qué tipos de becas hay"])
+    assert r["botones"] and r["botones"][0]["pregunta"] != "¿Qué tipos de becas hay?"
+    assert bot.responder("ok")["botones"] == [] and bot.responder("ok", contexto="saludo")["botones"] == []
+
+
+def test_no_entendi_ofrece_volver_al_tema(bot):
+    r = bot.responder("no entendí", contexto="becas")
+    assert r["respuesta"] == ("Perdón, te lo digo de otra forma: ¿qué parte no quedó clara? "
+                              "También puedes elegir un tema.")
+    assert r["botones"] == [{"etiqueta": "Volver a becas", "intencion": "becas"}]
+    assert bot.responder("no entendí")["botones"] == []
+
+
+def test_mas_con_tema_da_preguntas_de_esa_intencion(bot):
+    r = bot.responder("cuéntame más", contexto="oferta_educativa")
+    preguntas = [b["pregunta"] for b in r["botones"]]
+    assert 1 <= len(preguntas) <= 3 and "{" not in r["respuesta"]
+    assert all(router.predecir(limpiar_texto(p))["intencion"] == "oferta_educativa" for p in preguntas)
+    # Las que el usuario ya hizo no se repiten; si no queda ninguna, caen las 5 sugeridas.
+    hechas = bot.responder("cuéntame más", contexto="oferta_educativa", textos_usuario=preguntas)
+    assert not set(preguntas) & {b["pregunta"] for b in hechas["botones"]}
+    assert len(bot.responder("cuéntame más", contexto="admision", textos_usuario=[
+        bot.config["preguntas_sugeridas"][0]])["botones"]) == 5
+
+
+def test_mas_sin_tema_da_cinco_sugeridas(bot):
+    for contexto in (None, "saludo"):
+        r = bot.responder("más info", contexto=contexto)
+        preguntas = [b["pregunta"] for b in r["botones"]]
+        assert len(preguntas) == len(set(preguntas)) == 5 and set(preguntas) <= set(bot.config["preguntas_sugeridas"])
+
+
+def test_negacion_no_trae_botones(bot):
+    r = bot.responder("no gracias", contexto="becas")
+    assert r["respuesta"] == "Está bien. Si te surge otra duda, aquí estoy." and r["botones"] == []
+
+
+@pytest.mark.parametrize("texto", [
+    "no me quedó claro cómo pagar", "ok y cuánto cuesta", "no sé", "ya pagué", "si no me inscribo qué pasa",
+    "más información de becas", "va a haber becas", "no gracias, y las becas", "vale la pena la UPQ", "explícame las becas",
+])
+def test_la_conversacion_solo_cuenta_si_el_mensaje_completo_es_la_frase(bot, texto):
+    assert bot.responder(texto)["origen"] != "conversacion"
+
+
+def test_conversacion_va_despues_de_los_guardrails_y_no_se_guarda_en_cache(bot):
+    assert bot.responder("ok pendejo")["origen"] == "guardrail"
+    bot.responder("ok")
+    assert bot.cache.get("ok") is None and bot.responder("ok")["origen"] == "conversacion"
+
+
+def test_frases_de_conversacion_sin_repetirse_entre_grupos(bot):
+    grupos = [{limpiar_texto(f) for f in datos["frases"]} for datos in bot.config["conversacion"].values()]
+    assert sum(len(g) for g in grupos) == len(set().union(*grupos))
+
+
+def test_ninguna_frase_del_corpus_ni_de_los_sets_cae_en_conversacion(bot):
+    textos = list(pd.read_csv("data/corpus_upq.csv").texto)
+    for archivo in ("prueba_adversarial", "prueba_estres", "prueba_usuarios", "prueba_informes", "fuera_de_alcance"):
+        textos += list(pd.read_csv(f"data/{archivo}.csv").texto)
+    assert [t for t in textos if limpiar_texto(t) in bot._frases_conversacion] == []

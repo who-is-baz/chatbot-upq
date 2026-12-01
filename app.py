@@ -206,6 +206,13 @@ def mostrar_respuesta(idx: int, msg: dict) -> None:
         for col, intencion in zip(columnas, r["sugerencias"]):
             if col.button(f"Ver lo que sé de {bot.tema(intencion)}", key=f"aclara_tema_{idx}_{intencion}"):
                 estado.pendiente = {"intencion": intencion, "texto": ""}
+    elif r["botones"]:
+        # Conversación corta ("ok", "no entendí", "cuéntame más"): preguntas sugeridas o volver al tema anterior.
+        with st.container(key=f"botones_{idx}", horizontal=True, gap="small"):
+            for i, boton in enumerate(r["botones"]):
+                if st.button(boton["etiqueta"], key=f"conversacion_{idx}_{i}"):
+                    estado.pendiente = ({"texto": boton["pregunta"]} if "pregunta" in boton
+                                        else {"intencion": boton["intencion"], "texto": ""})
 
 
 # ---------------------------------------------------------------- inicio (conversación vacía)
@@ -304,8 +311,8 @@ if estado.pendiente:
         resultado = bot.responder_intencion(pendiente["intencion"], pendiente["texto"])
         estado.mensajes.append({"rol": "usuario", "texto": bot.etiqueta(pendiente["intencion"])})
     else:
-        resultado = bot.responder(pendiente["texto"], contexto=estado.ultima_intencion,
-                                  carrera=estado.ultima_carrera)
+        resultado = bot.responder(pendiente["texto"], contexto=estado.ultima_intencion, carrera=estado.ultima_carrera,
+                                  textos_usuario=[m["texto"] for m in estado.mensajes if m["rol"] == "usuario"])
         estado.mensajes.append({"rol": "usuario", "texto": pendiente["texto"]})
         # Una carrera nombrada pasa a ser la de la conversación; si nombra dos o más, ya no hay una sola.
         carreras = carreras_pedidas(pendiente["texto"])
@@ -318,5 +325,10 @@ if estado.pendiente:
         # el router dijera estadias; así "y la de administración" sigue en carreras.
         estado.ultima_intencion = (resultado["fragmento"] or {}).get("intencion") or resultado["intencion"]
     textos_usuario = [m["texto"] for m in estado.mensajes if m["rol"] == "usuario"]
-    estado.sugerencia = bot.sugerencia_relacionada(textos_usuario, resultado["top3"])
+    if resultado["origen"] == "conversacion":
+        # "ok" no cambia de tema: la sugerencia en gris sigue siendo la misma, salvo que la respuesta traiga una pregunta.
+        preguntas = [b["pregunta"] for b in resultado["botones"] if "pregunta" in b]
+        estado.sugerencia = preguntas[0] if preguntas else estado.sugerencia
+    else:
+        estado.sugerencia = bot.sugerencia_relacionada(textos_usuario, resultado["top3"])
     st.rerun()
