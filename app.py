@@ -143,6 +143,12 @@ with st.container(key="barra", horizontal=True, vertical_alignment="center", gap
         st.segmented_control("Tamaño del texto", ["A−", "A", "A+"], default="A", key="tamano_texto",
                              help="Accesibilidad: reduce o aumenta el texto de la página.")
         st.toggle("Modo oscuro", key="modo_oscuro")
+        st.toggle("Modo técnico", key="modo_tecnico",
+                  help="Muestra en cada respuesta la intención, la confianza, el top-3, el origen y la latencia.")
+        if estado.get("modo_tecnico"):
+            cache = bot.cache
+            st.caption(f"Caché: {cache.aciertos} aciertos de {cache.aciertos + cache.fallos} consultas · "
+                       f"{len(cache)}/{cache.capacidad} guardadas")
 
 with st.container(key="aviso"):
     st.markdown(f":material/info: {AVISO}")
@@ -209,6 +215,33 @@ def mostrar_respuesta(idx: int, msg: dict) -> None:
         for col, intencion in zip(columnas, r["sugerencias"]):
             if col.button(f"Ver lo que sé de {bot.tema(intencion)}", key=f"aclara_tema_{idx}_{intencion}"):
                 estado.pendiente = {"intencion": intencion, "texto": ""}
+
+    if estado.get("modo_tecnico"):
+        mostrar_tecnico(r)
+
+
+def mostrar_tecnico(r: dict) -> None:
+    """Modo técnico: cómo se decidió la respuesta (confianza, origen, latencia, intención, top-3 y detalles)."""
+    with st.expander("Detalle técnico", icon=":material/analytics:"):
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Confianza", f"{r['confianza']:.2f}")
+        c2.metric("Origen", r["origen"])
+        c3.metric("Latencia", f"{r['latencia_ms']} ms")
+        st.markdown(f"**Intención:** `{r['intencion']}` · **Nivel:** `{r['nivel']}` · "
+                    f"**Umbrales:** alto {bot.umbral_alto}, bajo {bot.umbral_bajo}")
+        if r["top3"]:
+            st.markdown("**Top-3:** " + " · ".join(f"`{i}` {p:.2f}" for i, p in r["top3"]))
+        if r["fragmento"]:
+            f = r["fragmento"]
+            st.markdown(f"**Fragmento:** {f['id']} — {f['titulo']} (similitud {f['similitud']:.2f})")
+        if r.get("herramienta"):
+            st.markdown(f"**Herramienta:** `{r['herramienta']}`")
+        if r.get("contexto_usado"):
+            st.markdown("**Memoria corta:** se respondió con el tema de la pregunta anterior.")
+        if r.get("fallback_tema"):
+            st.markdown(f"**Fallback por tema:** `{r['fallback_tema']}`")
+        if r.get("motivo"):
+            st.markdown(f"**Motivo del guardrail:** `{r['motivo']}`")
 
 
 # ---------------------------------------------------------------- inicio (conversación vacía)
