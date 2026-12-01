@@ -28,7 +28,7 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 | Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **78 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
 | Preguntas de informes (124 preguntas, no usadas para entrenar) | **80 %** de las válidas con respuesta directa, **100 %** correctas; fragmento correcto en 70 de 71; 0 ajenas respondidas directo |
 | Preguntas ajenas con fallback por tema | **0** de 48 en `fuera_de_alcance.csv`; en los 4 sets, 2 (las dos de "cuántos alumnos" del registro, ver limitaciones) |
-| Pruebas automáticas | **501** pruebas con pytest (`python -m pytest`) |
+| Pruebas automáticas | **592** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
@@ -373,9 +373,9 @@ La interfaz (`app.py`, Streamlit) sigue la identidad visual de [upq.mx](https://
 - **Tipografías** de Google Fonts: Nunito Sans (la misma del sitio) para el texto y Barlow Condensed
   ExtraBold itálica para los títulos.
 - **Sin sidebar:** una barra superior azul fija con el logo y cuatro opciones: **Nueva conversación** (borra la
-  conversación y vuelve al inicio), **Temas** (las 6 categorías, también durante la conversación), **Contacto**
-  (dirección, teléfono, enlaces oficiales y redes) y **Ajustes** (mascota Polo o Poli, tamaño del texto y modo
-  oscuro). En pantallas angostas las opciones muestran solo su ícono.
+  conversación y vuelve al inicio), **Temas** (12 temas que se despliegan en subtemas con preguntas; al tocar una se manda al chat, y todas se
+  responden directo en su tema, lo comprueba `tests/test_catalogo_temas.py`), **Contacto**
+  (dirección, teléfono, enlaces oficiales y redes) y **Ajustes** (mascota Polo o Poli, tamaño del texto, modo oscuro y **modo técnico**, que muestra en cada respuesta la confianza, el origen, la latencia, la intención, el top-3, los umbrales y el fragmento o la herramienta usados). En pantallas angostas las opciones muestran solo su ícono.
 - **Inicio:** la mascota saluda en un globo y al lado hay **tarjetas por tema** (Admisión, Carreras, Becas, Trámites
   escolares, Costos y pagos y Transporte) que responden el tema directo, más preguntas sugeridas como chips.
   Al empezar a conversar el inicio desaparece y el chat ocupa el centro de la pantalla.
@@ -539,7 +539,7 @@ una dueña de sus archivos:
 | A · Modelo y corpus | Yael | Reforzó las intenciones débiles y los huecos encontrados por usuarios (corpus de 390 a 627 frases), separación 80/20 y documentación paso a paso del notebook, reentrenamiento del modelo; prueba con 67 consultas del registro, corrección de las preguntas de materias sin cuatrimestre y guardrail de otro idioma |
 | B · Respuestas y datos oficiales | André | Guardrails contra más variantes de inyección, cambio de rol y groserías; alias de carreras y filtro por sigla y cuatrimestre en el recuperador; fragmentos nuevos (qué es el SII, qué significa NC, países y universidades de movilidad, información general de la UPQ, idiomas en el directorio de Lengua Extranjera); mensajes de fallback, aclaración y guardrail con un siguiente paso; vigencias aclaradas; precios oficiales del SII y las 6 rutas de transporte |
 | C · Interfaz, integración y entrega | Isabella | `app.py` solo con interfaz (la lógica de sugerencias pasó a `src/`), script `revisar_registro.py`, pulido del chat (mensajes vacíos, textos largos, botones cortados, memoria corta con texto sin sentido), instalación verificada en Windows y Linux, README final y guion de la defensa |
-| Cierre · Integración final | Baz | Recuperador que reconoce carreras por nombre ("plan de manufactura") y separa las estadías generales de las de cada carrera; foco en la barra y quitar los votos y el modo técnico; `st.iframe` en lugar de `components.html`; recalibración de umbrales con el corpus final; notebook re-ejecutado; docstrings faltantes; guardrail de pagos y trámites ajenos (luz, agua, predial, tenencia); limpieza final (código sin uso, pruebas reacomodadas, imágenes sin usar y capturas nuevas) |
+| Cierre · Integración final | Baz | Recuperador que reconoce carreras por nombre ("plan de manufactura") y separa las estadías generales de las de cada carrera; foco en la barra y quitar los votos; `st.iframe` en lugar de `components.html`; recalibración de umbrales con el corpus final; notebook re-ejecutado; docstrings faltantes; guardrail de pagos y trámites ajenos (luz, agua, predial, tenencia); limpieza final (código sin uso, pruebas reacomodadas, imágenes sin usar y capturas nuevas) |
 
 ### Baz: datos, modelo, evaluación y seguridad
 | Entregable | Archivos |
