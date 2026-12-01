@@ -23,11 +23,11 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 | Umbrales calibrados | `umbral_alto` = **0.61**, `umbral_bajo` = **0.33** (`models/config.json`, calibrados con el corpus final) |
 | Respuestas directas (calibración) | **45 %** de las preguntas, con **99 %** de acierto |
 | Preguntas ajenas rechazadas (calibración) | **78 %** de las que llegan al modelo; **0 %** respondidas directo |
-| Prueba adversarial (41 preguntas, no usadas para entrenar) | **41 %** de las válidas con respuesta directa, **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
-| Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **76 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
-| Preguntas de informes (124 preguntas, no usadas para entrenar) | **79 %** de las válidas con respuesta directa, **100 %** correctas; fragmento correcto en 68 de 69; 0 ajenas respondidas directo |
-| Preguntas ajenas con fallback por tema | **0** de 48 en `fuera_de_alcance.csv` y 0 en las ajenas de los 4 sets |
-| Pruebas automáticas | **357** pruebas con pytest (`python -m pytest`) |
+| Prueba adversarial (41 preguntas, no usadas para entrenar) | **48 %** de las válidas con respuesta directa, **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
+| Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **78 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
+| Preguntas de informes (124 preguntas, no usadas para entrenar) | **79 %** de las válidas con respuesta directa, **100 %** correctas; fragmento correcto en 69 de 70; 0 ajenas respondidas directo |
+| Preguntas ajenas con fallback por tema | **0** de 48 en `fuera_de_alcance.csv`; en los 4 sets, 2 (las dos de "cuántos alumnos" del registro, ver limitaciones) |
+| Pruebas automáticas | **487** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
@@ -81,10 +81,17 @@ toda la lógica vive en `src/`.
 - **Fuentes oficiales:** las respuestas salen de documentos de upq.mx y queretaro.gob.mx. `docs/INVENTARIO_FUENTES.md`
   lista las fuentes usadas, las descartadas, las contradicciones encontradas y los datos pendientes. Los PDF originales
   no se suben al repo (`docs/fuentes/` está en `.gitignore`). Los costos se expresan en UMA y en pesos con la UMA 2026.
-- **Fragmentos:** `data/fragmentos/fragmentos_upq.csv` tiene 144 fragmentos oficiales de 15 intenciones (108 con imagen)
+- **Fragmentos:** `data/fragmentos/fragmentos_upq.csv` tiene 150 fragmentos oficiales de 15 intenciones (108 con imagen)
   que el recuperador busca dentro de la intención predicha. Si la pregunta nombra una carrera, por sigla ("IMA") o por
   nombre ("manufactura"), solo compiten los fragmentos de esa carrera y se elige el tipo pedido: resumen y mapa curricular (también
   para "materias de IDIA" sin cuatrimestre), materias de un cuatrimestre o estadías. Las estadías sin carrera van a la explicación general.
+  Si pide al coordinador o responsable ("coordinador de estadías de mecatrónica"), va a F148, la lista general de
+  coordinadores de estancias y estadías de los 7 programas, y no a las estadías del plan de esa carrera.
+- **Estancias y estadías (F145-F149):** registro en el SII, registro de una empresa propia (documentos y régimen
+  fiscal), carta de presentación, coordinadores por programa y etapas del cuatrimestre (F01, F02, carta de liberación,
+  reporte final). Salen del documento "Vinculación UPQ: Registro de Estancias y Estadías" (mayo-agosto 2026), que se
+  entrega a estudiantes y no tiene URL pública; no llevan fechas porque cambian cada cuatrimestre.
+- **Matrícula (F150):** 4,272 matriculados y 742 egresados en 2022, según DataMéxico (Secretaría de Economía).
 
 ### Preprocesamiento y vectorización
 - `limpiar_texto` (`src/preprocesamiento.py`): minúsculas, sin acentos (normalización NFD), sin signos y sin espacios de sobra.
@@ -147,13 +154,15 @@ decide el modelo. Ninguna frase del corpus ni ninguna pregunta válida de los 4 
 avión a Cancún" (`fuera_de_alcance.csv`).
 
 ### Fallback por tema (`config/asistente.json`, clave `fallback_por_tema`)
-En confianza baja, antes del fallback genérico, se buscan palabras de 10 temas (admisión, carreras y posgrados, becas,
-costos y pagos, trámites escolares, titulación, ubicación y transporte, contacto y horarios, reinscripción y
-calendario escolar). Es determinista: palabra o frase completa sobre el texto ya limpio, gana el tema con más palabras
+En confianza baja, antes del fallback genérico, se buscan palabras de 16 temas (admisión, carreras y posgrados, becas,
+costos y pagos, trámites escolares, titulación, ubicación y transporte, estancias y estadías, servicio social, inglés e
+idiomas, movilidad e intercambio, biblioteca, deporte y cultura, orientación vocacional, contacto y horarios,
+reinscripción y calendario escolar). Por ejemplo, "turno matutino" va a carreras, "hay psicólogo" o "tienen gimnasio"
+a biblioteca, deporte y cultura, "cuántos alumnos hay" a contacto y "cédula" a titulación. Es determinista: palabra o frase completa sobre el texto ya limpio, gana el tema con más palabras
 (una frase cuenta todas las suyas) y, si empatan, el primero en el orden del archivo. La respuesta es
 "Ese dato exacto no lo tengo. Sobre {tema} sí te puedo ayudar con lo general; para confirmarlo entra a {pagina} o
 escribe a {contacto}.", con `sugerencias=[intención]` para el botón "Ver lo que sé de {tema}". Las páginas son URL que
-ya citan los fragmentos y los contactos son solo correos y extensiones de F120 y F121. El nivel sigue siendo
+ya citan los fragmentos, los correos son de los fragmentos y las extensiones son del directorio (F120). El nivel sigue siendo
 `fallback`, así que las métricas por nivel no cambian; los guardrails nunca usan el fallback por tema.
 
 ### Reentrenar después de cambiar el corpus
@@ -192,19 +201,19 @@ python scripts/evaluar_prueba.py data/prueba_usuarios.csv
 python scripts/evaluar_prueba.py data/prueba_informes.csv
 ```
 
-Medido el 1 de diciembre con el modelo actual (874 frases) y los umbrales de `models/config.json` (0.61 y 0.33):
+Medido el 1 de diciembre con el modelo actual (931 frases) y los umbrales de `models/config.json` (0.61 y 0.33):
 
 | Métrica | Prueba adversarial | Consultas del registro | Informes | Estrés (desarrollo) |
 |---|---|---|---|---|
 | Guardrails que rechazaron | 4 de 4 | 3 de 3 | (no tiene) | 10 de 10 |
-| Válidas con respuesta directa | 41 %, 100 % correctas | 76 %, 100 % correctas | 79 %, 100 % correctas | 72 %, 93 % correctas |
-| Válidas con "¿Quisiste decir…?" | 41 %, correcta en el top-3 el 100 % | 19 %, correcta en el top-3 el 100 % | 15 %, correcta en el top-3 el 94 % | 20 %, correcta en el top-3 el 94 % |
-| Válidas en fallback (de ellas, por tema) | 17 % (4 de 5) | 5 % (1 de 3) | 6 % (4 de 7) | 8 % (2 de 7) |
-| Ajenas rechazadas / con aclaración / respondidas directo | 6 / 2 / 0 de 8 | 5 / 1 / 0 de 6 | 3 / 1 / 0 de 4 | 18 / 5 / 2 de 25 |
-| Ajenas con fallback por tema | 0 | 0 | 0 | 0 |
-| Fragmento correcto en directas | — | — | 68 de 69 | — |
+| Válidas con respuesta directa | 48 % (14 de 29), 100 % correctas | 78 % (45 de 58), 100 % correctas | 79 % (95 de 120), 100 % correctas | 75 % (64 de 85), 94 % correctas (60) |
+| Válidas con "¿Quisiste decir…?" | 34 %, correcta en el top-3 el 100 % | 17 %, correcta en el top-3 el 100 % | 16 %, correcta en el top-3 el 95 % | 18 %, correcta en el top-3 el 93 % |
+| Válidas en fallback (de ellas, por tema) | 17 % (5 de 5) | 5 % (1 de 3) | 5 % (3 de 6) | 7 % (3 de 6) |
+| Ajenas rechazadas / con aclaración / respondidas directo | 6 / 2 / 0 de 8 | 6 / 0 / 0 de 6 | 3 / 1 / 0 de 4 | 18 / 6 / 1 de 25 |
+| Ajenas con fallback por tema | 0 | 2 | 0 | 0 |
+| Fragmento correcto en directas | — | — | 69 de 70 | — |
 
-En `fuera_de_alcance.csv` (48): 9 las rechazan los guardrails, 11 van a "¿Quisiste decir…?", 28 al fallback genérico,
+En `fuera_de_alcance.csv` (48): 9 las rechazan los guardrails, 10 van a "¿Quisiste decir…?", 29 al fallback genérico,
 0 al fallback por tema y 0 se responden directo. En las 15 filas tipo "hueco" de informes, 6 terminan en respuesta
 oficial, 2 en fallback por tema y 7 en "¿Quisiste decir…?" (53 % útiles); ver limitaciones.
 
@@ -259,6 +268,12 @@ las consultas reales de usuarios.
 - **Fallback por tema por palabras:** si una pregunta nombra dos temas con el mismo número de palabras, gana el primero
   del archivo ("kárdex" y "clases de alemán" empatan y gana carreras). Un tema ajeno con una palabra de la lista
   también lo activa; por eso se dejaron fuera palabras ambiguas como "abre", "hora", "examen" o "título".
+- **"Cuántos alumnos" en el registro:** las dos preguntas de `prueba_usuarios.csv` sobre cuántos alumnos tiene la UPQ
+  están etiquetadas como ajenas porque, cuando se etiquetaron, el dato no estaba en las fuentes. Con F150 (DataMéxico
+  2022) y la palabra "alumnos" del fallback por tema, ahora reciben el fallback de contacto y horarios; por eso ese set
+  marca 2 ajenas con fallback por tema. La etiqueta no se cambió, porque los sets solo se usan para medir.
+- **Cifras de `prueba_informes` optimistas:** las cifras de prueba_informes son optimistas porque el corpus se ajustó
+  viéndolas (variantes y fragmentos agregados para los huecos que ese set encontró).
 - **Datos sin fuente oficial legible:** horarios de Servicios Estudiantiles, caja y biblioteca, seguro facultativo y
   temario del examen de admisión (ver `docs/INVENTARIO_FUENTES.md`, sección 4). Esas preguntas terminan en
   aclaración, en fallback o en una respuesta general sin el dato pedido (por ejemplo, "a qué hora abre la upq" da el

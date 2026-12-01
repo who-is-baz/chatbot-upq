@@ -374,6 +374,34 @@ def test_fragmentos_que_se_elegian_mal(pregunta, intencion, esperados):
     assert buscar(pregunta, intencion)[0].id in esperados
 
 
+# ---------------------------------------------------------------- coordinadores de estancias y estadías (F148)
+@pytest.mark.parametrize("pregunta, intencion", [
+    ("quién es el coordinador de estadías de mecatrónica", "estadias"),
+    ("correo de la coordinadora de estancias de IDIA", "estadias"),
+    ("responsable de estadías de manufactura", "oferta_educativa"),  # aunque el router diga carreras
+    ("quién coordina las estancias de negocios internacionales", "estadias"),
+])
+def test_coordinador_de_estadias_con_carrera_da_f148(pregunta, intencion):
+    # Antes, "estadías + carrera" siempre iba a las estadías del plan de esa carrera (F042, F033…).
+    assert buscar(pregunta, intencion)[0].id == "F148"
+
+
+def test_coordinadores_es_un_fragmento_general():
+    # Los alias entre paréntesis lo esconderían de "quién es el coordinador de estadías" (sin carrera).
+    from src import recuperador
+    i = recuperador._df.index[recuperador._df["id"] == "F148"][0]
+    assert not recuperador._alias_de_fragmento[i]
+    assert buscar("quién es el coordinador de estadías", "estadias")[0].id == "F148"
+
+
+def test_f148_trae_los_siete_programas():
+    texto = buscar("coordinadores de estadías por carrera", "estadias")[0].texto
+    for correo in ["estancias.negocios@upq.edu.mx", "gerardo.gonzalez@upq.edu.mx", "pamela.ibarra@upq.edu.mx",
+                   "lilia.jimenez@upq.edu.mx", "arturo.hernandez@upq.mx", "maylu.romero@upq.edu.mx",
+                   "araceli.gonzalez@upq.edu.mx"]:
+        assert correo in texto
+
+
 def test_f144_deja_la_procedencia_en_la_fuente():
     f144 = buscar("quién es la rectora", "contacto_horarios")[0]
     assert f144.id == "F144"

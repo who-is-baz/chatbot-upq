@@ -214,7 +214,9 @@ def test_texto_sin_palabras_conocidas_no_usa_el_contexto(bot, texto):
 
 # ---------------------------------------------------------------- fallback por tema
 INTENCIONES_CON_TEMA = {"admision", "oferta_educativa", "becas", "costos_pagos", "servicios_escolares", "titulacion",
-                        "ubicacion_transporte", "contacto_horarios", "reinscripcion", "calendario_escolar"}
+                        "ubicacion_transporte", "contacto_horarios", "reinscripcion", "calendario_escolar",
+                        "estadias", "servicio_social", "ingles_idiomas", "movilidad_intercambio",
+                        "biblioteca_actividades", "orientacion_vocacional"}
 
 
 def test_fallback_por_tema_cuando_la_pregunta_nombra_un_tema(bot, monkeypatch):
@@ -271,7 +273,8 @@ def test_config_de_fallback_por_tema_es_valida(bot):
     from src.preprocesamiento import limpiar_texto
     fragmentos = pd.read_csv("data/fragmentos/fragmentos_upq.csv")
     paginas = " ".join(fragmentos.fuente)
-    contactos = " ".join(fragmentos[fragmentos.id.isin(["F120", "F121"])].texto)
+    correos = " ".join(fragmentos.texto)  # cualquier correo que cite un fragmento
+    directorio = " ".join(fragmentos[fragmentos.id.isin(["F120", "F121"])].texto)  # las extensiones, del directorio
     temas = bot.config["fallback_por_tema"]
     assert set(temas) == INTENCIONES_CON_TEMA
     for intencion, datos in temas.items():
@@ -279,9 +282,95 @@ def test_config_de_fallback_por_tema_es_valida(bot):
         assert all(p == limpiar_texto(p) for p in datos["palabras"]), f"{intencion}: palabras con acentos o signos"
         assert datos["pagina"] in paginas, f"{intencion}: página que no usa ningún fragmento"
         for correo in re.findall(r"[\w.]+@[\w.]+\w", datos["contacto"]):
-            assert correo in contactos, f"{intencion}: {correo} no está en F120/F121"
+            assert correo in correos, f"{intencion}: {correo} no está en ningún fragmento"
         for ext in re.findall(r"ext\. ([\d, y]+)", datos["contacto"]):
-            assert ext.strip() in contactos or all(n in contactos for n in re.findall(r"\d+", ext)), intencion
+            assert ext.strip() in directorio or all(n in directorio for n in re.findall(r"\d+", ext)), intencion
+
+
+# Cada palabra nueva del fallback por tema, en una frase corta, lleva a su tema (texto ya limpio).
+@pytest.mark.parametrize("texto, esperado", [
+    ("hay turnos", "oferta_educativa"), ("hay turno matutino", "oferta_educativa"),
+    ("clases en el vespertino", "oferta_educativa"), ("horario de clases", "oferta_educativa"),
+    ("esta acreditada la carrera", "oferta_educativa"), ("tiene acreditacion", "oferta_educativa"),
+    ("tiene validez oficial", "oferta_educativa"), ("esta en la sep", "oferta_educativa"),
+    ("puedo visitar la upq", "oferta_educativa"), ("hacen recorridos", "oferta_educativa"),
+    ("donde pido informes", "oferta_educativa"),
+    ("cual es el horario", "contacto_horarios"), ("la pagina oficial", "contacto_horarios"),
+    ("hay seguridad en la upq", "contacto_horarios"), ("cuantos alumnos hay", "contacto_horarios"),
+    ("matricula de la upq", "contacto_horarios"),
+    ("cuantos campus tiene", "ubicacion_transporte"), ("horario del camion", "ubicacion_transporte"),
+    ("tengo seguro", "servicios_escolares"), ("seguro medico", "servicios_escolares"),
+    ("boleta", "servicios_escolares"), ("mis calificaciones", "servicios_escolares"),
+    ("certificado de estudios", "servicios_escolares"), ("certificado de bachillerato", "admision"),
+    ("cedula", "titulacion"),
+    ("hay psicologo", "biblioteca_actividades"), ("hay enfermeria", "biblioteca_actividades"),
+    ("hay medico", "biblioteca_actividades"), ("tienen gimnasio", "biblioteca_actividades"),
+    ("hay comedor", "biblioteca_actividades"), ("venden comida en la cafeteria", "biblioteca_actividades"),
+    ("horario de la biblioteca", "biblioteca_actividades"),
+    ("necesito empresa", "estadias"), ("me piden una carta", "estadias"), ("quien es mi coordinador", "estadias"),
+    ("carta de presentacion", "estadias"), ("formato f01", "estadias"), ("regimen fiscal", "estadias"),
+    ("carta de presentacion del servicio social", "servicio_social"), ("carta de termino", "servicio_social"),
+    ("clases de ingles", "ingles_idiomas"), ("hay frances", "ingles_idiomas"),
+    ("certificado de ingles", "ingles_idiomas"),
+    ("intercambio a canada", "movilidad_intercambio"), ("beca de movilidad", "movilidad_intercambio"),
+    ("no se que estudiar", "orientacion_vocacional"), ("que carrera me recomiendas", "orientacion_vocacional"),
+    # "que estudiar" suelto chocaba con "por que estudiar aqui" (ventajas de la UPQ, no orientación vocacional).
+    ("y por que estudiar aqui", None),
+])
+def test_palabras_nuevas_del_fallback_por_tema(bot, texto, esperado):
+    assert bot.tema_de_la_pregunta(texto) == esperado
+
+
+def test_tema_nuevo_da_su_pagina_y_contacto(bot, monkeypatch):
+    fijar_prediccion(monkeypatch, "becas", bot.umbral_bajo / 2)
+    r = bot.responder("hay enfermería")
+    tema = bot.config["fallback_por_tema"]["biblioteca_actividades"]
+    assert r["fallback_tema"] == "biblioteca_actividades" and r["sugerencias"] == ["biblioteca_actividades"]
+    assert tema["pagina"] in r["respuesta"] and tema["contacto"] in r["respuesta"]
+
+
+def test_ninguna_ajena_activa_el_fallback_por_tema(bot):
+    # data/fuera_de_alcance.csv solo se usa para medir: aquí se comprueba que ninguna ajena recibe
+    # "Ese dato exacto no lo tengo. Sobre {tema}…" (lo correcto es el rechazo o el fallback genérico).
+    ajenas = pd.read_csv("data/fuera_de_alcance.csv").texto
+    con_tema = [t for t in ajenas if bot.responder(t)["fallback_tema"]]
+    assert con_tema == []
+
+
+# ---------------------------------------------------------------- estancias y estadías (F145-F149) y matrícula (F150)
+@pytest.mark.parametrize("texto, intencion, esperado", [
+    ("cómo me registro para la estancia I", "estadias", "F145"),
+    ("pasos para registrar mi estadía", "estadias", "F145"),
+    ("dónde consigo empresa para la estadía", "estadias", "F145"),
+    ("cómo registro una empresa que encontré yo", "estadias", "F146"),
+    ("qué régimen debe tener la empresa de la estadía", "estadias", "F146"),
+    ("qué papeles necesita la empresa de mi estadía", "estadias", "F146"),
+    ("cómo pido la carta de presentación de estadía", "estadias", "F147"),
+    ("la empresa me pide carta de presentación", "estadias", "F147"),
+    ("dónde solicito la carta de presentación para mi estancia", "estadias", "F147"),
+    ("quién es el coordinador de estadías de mecatrónica", "estadias", "F148"),
+    ("quién es el coordinador de estadías de comercio internacional", "estadias", "F148"),
+    ("correo del coordinador de estancias de IDIA", "estadias", "F148"),
+    ("qué es el F01 de estadías", "estadias", "F149"),
+    ("dónde entrego el F02 de la estancia", "estadias", "F149"),
+    ("quién sube la carta de liberación de estadía", "estadias", "F149"),
+    ("cuántos estudiantes tiene la universidad", "contacto_horarios", "F150"),
+    ("cuántos egresados tiene la upq", "contacto_horarios", "F150"),
+])
+def test_preguntas_de_estadias_y_matricula_van_a_su_fragmento(bot, texto, intencion, esperado):
+    r = bot.responder(texto)
+    assert r["nivel"] == "respuesta" and r["intencion"] == intencion
+    assert r["fragmento"] and r["fragmento"]["id"] == esperado
+
+
+@pytest.mark.parametrize("texto, correo", [
+    ("quién es el coordinador de estadías de mecatrónica", "arturo.hernandez@upq.mx"),
+    ("correo del coordinador de estancias de IDIA", "pamela.ibarra@upq.edu.mx"),
+])
+def test_coordinador_por_carrera_trae_su_correo(bot, texto, correo):
+    # Antes, "estadías + carrera" daba las estadías del plan (F042, F033) o el contacto general de Vinculación.
+    r = bot.responder(texto)
+    assert r["herramienta"] is None and correo in r["respuesta"]
 
 
 # ---------------------------------------------------------------- fragmentos que se elegían mal (modelo real)

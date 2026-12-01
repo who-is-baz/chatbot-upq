@@ -9,13 +9,13 @@
   "fallback_por_tema": {
     "admision": {
       "tema": "admisión",
-      "palabras": ["admision", "admisiones", "admitido", "admitidos", "aspirante", "aspirantes", "ficha", "propedeutico", "curso de induccion", "curso introductorio", "examen de habilidades", "examen de admision", "nuevo ingreso", "ingresar", "cupo", "entrar a la upq", "promedio minimo"],
+      "palabras": ["admision", "admisiones", "admitido", "admitidos", "aspirante", "aspirantes", "ficha", "propedeutico", "curso de induccion", "curso introductorio", "examen de habilidades", "examen de admision", "nuevo ingreso", "ingresar", "cupo", "entrar a la upq", "promedio minimo", "certificado de bachillerato"],
       "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
       "contacto": "proceso.admision@upq.edu.mx (Servicios Estudiantiles, ext. 352, 353 y 354 del 442 101 9000)"
     },
     "oferta_educativa": {
       "tema": "carreras y posgrados",
-      "palabras": ["carrera", "carreras", "ingenieria", "ingenierias", "licenciatura", "licenciaturas", "tsu", "maestria", "maestrias", "posgrado", "posgrados", "doctorado", "modalidad", "mixta", "sabatina", "turno", "clases", "materias", "plan de estudios", "mapa curricular"],
+      "palabras": ["carrera", "carreras", "ingenieria", "ingenierias", "licenciatura", "licenciaturas", "tsu", "maestria", "maestrias", "posgrado", "posgrados", "doctorado", "modalidad", "mixta", "sabatina", "turno", "turnos", "matutino", "vespertino", "clases", "materias", "plan de estudios", "mapa curricular", "acreditada", "acreditadas", "acreditado", "acreditacion", "validez", "validez oficial", "sep", "seguridad informatica", "visita", "visitar", "recorrido", "recorridos", "informes"],
       "pagina": "https://www.upq.mx/carreras/informes/",
       "contacto": "captacion@upq.edu.mx (posgrado: posgrado@upq.edu.mx, ext. 330)"
     },
@@ -33,25 +33,61 @@
     },
     "servicios_escolares": {
       "tema": "trámites escolares",
-      "palabras": ["kardex", "constancia de estudios", "constancias", "credencial", "certificado", "sii", "contrasena", "boleta", "historial academico", "seguro facultativo", "estacionamiento", "servicios escolares"],
+      "palabras": ["kardex", "constancia de estudios", "constancias", "credencial", "certificado", "sii", "contrasena", "boleta", "historial academico", "seguro facultativo", "seguro", "calificacion", "calificaciones", "estacionamiento", "servicios escolares"],
       "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
       "contacto": "servicios.estudiantiles@upq.edu.mx (ext. 352, 353 y 354 del 442 101 9000)"
     },
     "titulacion": {
       "tema": "titulación",
-      "palabras": ["titulacion", "titularme", "titularse", "titulo profesional", "titulo de tsu", "cedula profesional", "ceremonia de graduacion"],
+      "palabras": ["titulacion", "titularme", "titularse", "titulo profesional", "titulo de tsu", "cedula", "cedula profesional", "ceremonia de graduacion"],
       "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
       "contacto": "tramite.titulacion@upq.edu.mx (Titulación, ext. 356 del 442 101 9000)"
     },
     "ubicacion_transporte": {
       "tema": "ubicación y transporte",
-      "palabras": ["transporte", "camion", "camiones", "ruta", "rutas", "parada", "paradas", "ubicacion", "direccion de la upq", "como llego a la upq", "donde queda la upq", "donde esta la upq"],
+      "palabras": ["transporte", "camion", "camiones", "ruta", "rutas", "parada", "paradas", "ubicacion", "campus", "direccion de la upq", "como llego a la upq", "donde queda la upq", "donde esta la upq"],
       "pagina": "https://www.upq.mx/Institucion/Ubicacion#/",
       "contacto": "servicios.estudiantiles@upq.edu.mx (ext. 352, 353 y 354 del 442 101 9000)"
     },
+    "estadias": {
+      "tema": "estancias y estadías",
+      "palabras": ["estadia", "estadias", "estancia", "estancias", "practicas profesionales", "empresa", "empresas", "carta", "carta de presentacion", "carta de liberacion", "coordinador", "coordinadora", "f01", "f02", "reporte final", "asesor externo", "registro de empresas", "regimen fiscal"],
+      "pagina": "https://www.upq.mx/Vinculacion#/",
+      "contacto": "vinculacion.academica@upq.edu.mx (Vinculación Académica, ext. 405 del 442 101 9000)"
+    },
+    "servicio_social": {
+      "tema": "servicio social",
+      "palabras": ["servicio social", "carta de presentacion", "carta de termino", "reporte bimestral", "entidad receptora", "horas de servicio"],
+      "pagina": "https://www.upq.mx/Vinculacion#/",
+      "contacto": "vinculacion.academica@upq.edu.mx (Vinculación Académica, ext. 405 del 442 101 9000)"
+    },
+    "ingles_idiomas": {
+      "tema": "inglés e idiomas",
+      "palabras": ["ingles", "idioma", "idiomas", "aleman", "frances", "toefl", "lengua extranjera", "reubicacion", "examen de reubicacion", "nivel de ingles", "niveles de ingles", "clases de ingles", "curso de ingles", "cursos de ingles", "certificado de ingles", "business english"],
+      "pagina": "https://www.upq.mx/FormacionIntegral/LenguaExtranjera#/",
+      "contacto": "info.cursosydiplomados@upq.edu.mx (cursos sabatinos, ext. 403) o a Lengua Extranjera (ext. 408 del 442 101 9000)"
+    },
+    "movilidad_intercambio": {
+      "tema": "movilidad e intercambio",
+      "palabras": ["movilidad", "intercambio", "intercambios", "estudiar en el extranjero", "irme al extranjero", "convenio", "convenios", "beca de movilidad", "becas de movilidad"],
+      "pagina": "https://www.upq.mx/Vinculacion#/",
+      "contacto": "movilidad@upq.edu.mx (Vinculación Académica, ext. 405 del 442 101 9000)"
+    },
+    "biblioteca_actividades": {
+      "tema": "biblioteca, deporte y cultura",
+      "palabras": ["biblioteca", "biblio", "libros", "prestamo de libros", "deporte", "deportes", "deportivo", "deportiva", "equipo representativo", "equipos representativos", "club", "clubes", "taller", "talleres", "cultura", "cultural", "culturales", "gimnasio", "gym", "comedor", "cafeteria", "psicologo", "psicologa", "psicologico", "psicologica", "enfermeria", "medico", "medica", "desarrollo humano", "laboratorio", "laboratorios", "instalaciones"],
+      "pagina": "https://www.upq.mx/FormacionIntegral/Representativos#/",
+      "contacto": "servicios.estudiantiles@upq.edu.mx, o llama a Biblioteca (ext. 361), Cultura y Deporte (ext. 372) o Desarrollo Humano (ext. 371) del 442 101 9000"
+    },
+    "orientacion_vocacional": {
+      "tema": "orientación vocacional",
+      "palabras": ["orientacion vocacional", "vocacional", "vocacion", "test vocacional", "que debo estudiar", "que me conviene estudiar", "no se que estudiar", "que carrera estudiar", "que carrera elegir", "carrera me recomiendas", "orientacion educativa"],
+      "pagina": "https://www.upq.mx/carreras/informes/",
+      "contacto": "captacion@upq.edu.mx (informes) o a Orientación Educativa (ext. 365 del 442 101 9000)"
+    },
     "contacto_horarios": {
       "tema": "contacto y horarios",
-      "palabras": ["horario de atencion", "horarios de atencion", "telefono", "extension", "correo", "directorio", "conmutador", "rector", "rectora", "cierra", "cierran"],
+      "palabras": ["horario de atencion", "horarios de atencion", "telefono", "extension", "correo", "directorio", "conmutador", "rector", "rectora", "cierra", "cierran", "horario", "horarios", "oficial", "seguridad", "alumnos", "matricula"],
       "pagina": "https://www.upq.mx/Institucion/Directorio#/",
       "contacto": "servicios.estudiantiles@upq.edu.mx o captacion@upq.edu.mx (conmutador 442 101 9000)"
     },
