@@ -1,7 +1,12 @@
 """Guardrails de entrada y salida: reglas fijas que se aplican antes y después del modelo."""
+import csv
 import re
+from pathlib import Path
 
 from src.preprocesamiento import limpiar_texto
+from src.recuperador import ALIAS_CARRERAS, FRAGMENTOS, NOMBRES_CARRERAS
+
+CORPUS = Path(__file__).resolve().parent.parent / "data" / "corpus_upq.csv"
 
 LARGO_MAXIMO = 300
 
@@ -38,6 +43,55 @@ PALABRAS_VACIAS = {
     "todo", "total", "mas", "menos", "mes", "ano", "semana", "pesos", "aproximadamente", "oye", "hola", "disculpa",
     "cual", "sabes", "saber", "quiero", "necesito",
 }
+
+# Vocabulario de la UPQ para el precio ajeno: RAICES_UPQ no trae carreras ni modalidades, y "cuánto cuesta
+# mecatrónica" o "cuánto cuesta el sabatino" se rechazaban como trámite ajeno. Se arma al importar con las
+# palabras de las carreras (alias y nombres de recuperador.py), de los fragmentos oficiales y del corpus.
+# No entran las rutas de transporte (sus paradas nombran comercios: Oxxo, Walmart, una gasolinera) ni los
+# saludos del corpus. Se quitan las palabras vacías, las de la frase de precio y las palabras comunes
+# (verbos y palabras que no nombran nada), porque "cuánto cuesta tener un perro" no habla de la UPQ.
+INTENCIONES_SIN_TEMA = {"saludo", "despedida", "agradecimiento"}
+PALABRAS_DEL_PRECIO = {"cuanto", "cuesta", "cuestan", "vale", "valen", "sale", "salen", "cobra", "cobran", "cobrar",
+                       "precio", "precios", "nos", "te"}
+PALABRAS_COMUNES = {
+    "como", "cuando", "donde", "quien", "cuales", "cuanta", "cuantas", "cuantos", "este", "esta", "estos", "estas",
+    "ese", "esa", "esos", "esas", "otro", "otra", "otros", "otras", "algo", "alguien", "algun", "alguna", "algunos",
+    "algunas", "ningun", "ninguna", "nada", "mucho", "muchos", "mucha", "muchas", "muy", "tan", "tanto", "sin",
+    "sobre", "entre", "desde", "hasta", "durante", "antes", "despues", "luego", "ahora", "hoy", "manana", "tambien",
+    "tampoco", "solo", "sola", "mismo", "misma", "bien", "asi", "cada", "vez", "veces", "sus", "tus", "porque",
+    "pues", "pero", "segun", "ademas", "aparte", "dentro", "fuera", "cerca", "lejos", "arriba", "ser", "soy", "son",
+    "era", "fue", "estar", "estoy", "estan", "tener", "tengo", "tiene", "tienen", "tienes", "haber", "hacer", "hago",
+    "hace", "hacen", "haces", "poder", "puedo", "puede", "pueden", "puedes", "quiere", "quisiera", "gustaria", "dar",
+    "dan", "doy", "das", "ver", "veo", "pasa", "pasar", "sacar", "saco", "llevar", "lleva", "usar", "necesita",
+    "necesitas", "sirve", "toca", "voy", "irme", "llegar", "seguir", "decir", "existe", "parece", "depende", "deja",
+    "cosas", "dia", "dias", "hora", "horas", "tiempo", "gente", "personas", "lugar", "forma", "parte", "tipo", "caso",
+    "ejemplo", "info", "informacion", "duda", "dudas", "pregunta", "preguntas", "buen", "buena", "bueno", "mejor",
+}
+# Palabras de los fragmentos o del corpus que también nombran cosas ajenas y dejaban pasar precios que no son de
+# la UPQ: "cuánto cuesta una casa en Querétaro", "un carro usado", "la comida en el mercado", "sacar la CURP",
+# "el internet en casa", "una consulta con el doctor", "pintar mi cuarto", "un viaje a la playa". Una pregunta
+# de la UPQ con ellas casi siempre trae otra palabra de la UPQ ("la comida de la cafetería", "el cuarto cuatri").
+PALABRAS_EXCLUIDAS = {
+    "casa", "carro", "carros", "coche", "automovil", "centro", "comida", "comer", "computadora", "computadoras",
+    "consulta", "consultas", "curp", "internet", "luz", "nuevo", "nueva", "pasaporte", "queretaro", "mexico",
+    "dinero", "cuarto", "playa",
+}
+
+
+def _vocabulario_upq() -> frozenset:
+    """Palabras (ya limpias) que nombran algo de la UPQ, según las carreras, los fragmentos y el corpus."""
+    textos = [*ALIAS_CARRERAS, *NOMBRES_CARRERAS]
+    with open(FRAGMENTOS, encoding="utf-8", newline="") as archivo:
+        textos += [t for f in csv.DictReader(archivo) if not f["titulo"].startswith("Ruta ")
+                   for t in (f["titulo"], f["texto"])]
+    with open(CORPUS, encoding="utf-8", newline="") as archivo:
+        textos += [f["texto"] for f in csv.DictReader(archivo) if f["intencion"] not in INTENCIONES_SIN_TEMA]
+    palabras = {p for t in textos for p in limpiar_texto(t).split() if len(p) >= 3 and not p.isdigit()}
+    fuera = PALABRAS_VACIAS | PALABRAS_DEL_PRECIO | PALABRAS_COMUNES | PALABRAS_EXCLUIDAS | OTRAS_UNIVERSIDADES
+    return frozenset((palabras - fuera) | ALIAS_CARRERAS)
+
+
+VOCABULARIO_UPQ = _vocabulario_upq()
 
 # Se comparan contra el texto ya limpio (sin acentos ni signos).
 GROSERIAS = {"pendejo", "pendeja", "pinche", "chingada", "chingado", "chingar", "verga", "puto", "puta",
@@ -154,15 +208,16 @@ def pide_tramite_ajeno(texto):
 
 
 def pide_precio_ajeno(texto):
-    """True si pide un precio ("cuánto cuesta", "precio") de algo que no es de la UPQ (ninguna raíz de RAICES_UPQ).
+    """True si pide un precio ("cuánto cuesta", "precio") de algo que no es de la UPQ.
 
-    Si fuera de la frase de precio solo quedan palabras vacías ("¿cuánto cuesta?"), no se rechaza: lo decide el modelo.
+    Es de la UPQ si alguna palabra está en VOCABULARIO_UPQ o empieza con una raíz de RAICES_UPQ. Si fuera de la
+    frase de precio solo quedan palabras vacías ("¿cuánto cuesta?"), no se rechaza: lo decide el modelo.
     """
     limpio = limpiar_texto(texto)
     if not PIDE_PRECIO.search(limpio):
         return False
     resto = set(PIDE_PRECIO.sub(" ", limpio).split()) - PALABRAS_VACIAS
-    return bool(resto) and not any(p.startswith(RAICES_UPQ) for p in resto)
+    return bool(resto) and not any(p in VOCABULARIO_UPQ or p.startswith(RAICES_UPQ) for p in resto)
 
 
 def esta_en_otro_idioma(texto):

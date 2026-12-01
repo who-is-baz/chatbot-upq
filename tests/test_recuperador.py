@@ -356,3 +356,27 @@ def test_fragmentos_generales_de_carreras_no_tienen_alias():
 ])
 def test_titulos_enriquecidos(pregunta, intencion, esperado):
     assert buscar(pregunta, intencion)[0].id == esperado
+
+
+# ---------------------------------------------------------------- fragmentos que se elegían mal
+@pytest.mark.parametrize("pregunta, intencion, esperados", [
+    # F144 (rectora) decía "Gobierno del Estado" en el texto y le ganaba a F131.
+    ("la upq es del gobierno", "contacto_horarios", {"F131"}),
+    ("la upq es pública o del gobierno", "contacto_horarios", {"F131"}),
+    ("el pago del examen cubre la inscripción", "costos_pagos", {"F085"}),  # antes F089 (pagos diferidos)
+    ("una vez adentro hay que pagar algo más", "costos_pagos", {"F085"}),
+    ("cada cuánto se paga", "costos_pagos", {"F085"}),
+    ("hay comedor", "biblioteca_actividades", {"F125"}),
+    ("hay cafetería", "biblioteca_actividades", {"F125"}),
+    ("qué es el examen de habilidades del pensamiento", "admision", {"F141", "F001"}),
+])
+def test_fragmentos_que_se_elegian_mal(pregunta, intencion, esperados):
+    assert buscar(pregunta, intencion)[0].id in esperados
+
+
+def test_f144_deja_la_procedencia_en_la_fuente():
+    f144 = buscar("quién es la rectora", "contacto_horarios")[0]
+    assert f144.id == "F144"
+    assert "Diana Yadira Pérez Mejía" in f144.texto
+    assert "Gobierno" not in f144.texto and "comunicado" not in f144.texto
+    assert "cuentapublica2025.queretaro.gob.mx" in f144.fuente and "Cuenta Pública 2025" in f144.fuente

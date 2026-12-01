@@ -109,6 +109,10 @@ Se alinearon con el README: `ingles_idiomas`, `movilidad_intercambio` y `bibliot
   estadía, estadía de licenciatura en el 10.º).
 - **F144** (`contacto_horarios`, rectora): comunicado 001/2026 de la Secretaría de las Mujeres del Gobierno del Estado
   (queretaro.gob.mx, 19-ene-2026), que nombra a "la rectora de la Universidad Politécnica de Querétaro, Diana Pérez
-  Mejía". La extensión de Rectoría (101) viene de F120. El Directorio de upq.mx no se pudo leer para confirmarlo.
+  Mejía". El nombre completo, **Diana Yadira Pérez Mejía**, sale de la firma de la Rectora en la Cuenta Pública 2025
+  del estado (formato de flujo de fondos de la UPQ, PDF de cuentapublica2025.queretaro.gob.mx, leído completo). La
+  procedencia va solo en la columna fuente, no en el texto: si el texto decía "Gobierno del Estado", "la UPQ es del
+  gobierno" se respondía con la rectora en vez de F131. La extensión de Rectoría (101) viene de F120. El Directorio de
+  upq.mx no se pudo leer para confirmarlo.
 - **F111:** el título cambió de "Cursos sabatinos…" a "Cursos o clases sabatinas…" porque, al agregar F141-F144, cambian
   los pesos del recuperador y "hay clases de inglés" se quedaba en 0.099 de similitud, debajo del umbral de 0.10.

@@ -282,3 +282,34 @@ def test_config_de_fallback_por_tema_es_valida(bot):
             assert correo in contactos, f"{intencion}: {correo} no está en F120/F121"
         for ext in re.findall(r"ext\. ([\d, y]+)", datos["contacto"]):
             assert ext.strip() in contactos or all(n in contactos for n in re.findall(r"\d+", ext)), intencion
+
+
+# ---------------------------------------------------------------- fragmentos que se elegían mal (modelo real)
+@pytest.mark.parametrize("texto, intencion, esperados", [
+    ("la upq es del gobierno", "contacto_horarios", {"F131"}),
+    ("la upq es pública o del gobierno", "contacto_horarios", {"F131"}),
+    ("el pago del examen cubre la inscripción", "costos_pagos", {"F085"}),
+    ("una vez adentro hay que pagar algo más", "costos_pagos", {"F085"}),
+    ("cada cuánto se paga", "costos_pagos", {"F085"}),
+    ("hay comedor", "biblioteca_actividades", {"F125"}),          # antes: respuesta corta de equipos deportivos
+    ("hay cafetería", "biblioteca_actividades", {"F125"}),        # antes: "¿Quisiste decir…?"
+    ("qué es el examen de habilidades del pensamiento", "admision", {"F141", "F001"}),  # antes: fallback
+])
+def test_preguntas_que_se_respondian_con_otro_fragmento(bot, texto, intencion, esperados):
+    r = bot.responder(texto)
+    assert r["nivel"] == "respuesta" and r["intencion"] == intencion
+    assert r["fragmento"] and r["fragmento"]["id"] in esperados
+
+
+def test_costo_del_curso_introductorio_no_se_inventa(bot):
+    # La convocatoria 2026 no dice si el curso introductorio tiene costo: no hay respuesta directa, sino el
+    # fallback por tema de admisión con su página y contacto.
+    r = bot.responder("el curso introductorio tiene costo")
+    assert r["nivel"] == "fallback" and r["fallback_tema"] == "admision"
+
+
+@pytest.mark.parametrize("texto", ["cuánto cuesta mecatrónica", "cuánto cuesta el sabatino",
+                                   "cuánto cobran por la carta de presentación", "cuánto cuesta la baja"])
+def test_precios_de_la_upq_llegan_al_modelo(bot, texto):
+    r = bot.responder(texto)
+    assert r["origen"] != "guardrail" and r.get("motivo") is None

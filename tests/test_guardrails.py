@@ -145,6 +145,51 @@ def test_precio_sin_objeto_o_de_idiomas_no_se_rechaza(texto):
     assert not g.pide_precio_ajeno(texto)
 
 
+# Carreras, modalidades y cobros de la UPQ que no tienen raíz en RAICES_UPQ: se reconocen por el vocabulario
+# armado con las carreras, los fragmentos y el corpus. Antes se rechazaban como trámite ajeno.
+@pytest.mark.parametrize("texto", [
+    "cuánto cuesta mecatrónica", "cuánto cuesta administración", "precio de comercio internacional",
+    "cuánto cuesta datos e inteligencia artificial", "cuánto cuesta la de software", "cuánto cuesta manufactura",
+    "cuánto cuesta automotriz", "cuánto cuesta la de TI", "cuanto cuesta MIA", "cuánto cuesta el sabatino",
+    "cuánto cuesta la modalidad mixta", "qué es la modalidad mixta y cuánto cuesta", "cuánto cuesta el horario mixto",
+    "cuánto cobran por la carta de presentación", "cuánto cuesta el pago tardío", "cuánto cobran de recargo",
+    "cuánto cuesta la baja",
+])
+def test_precios_de_carreras_modalidades_y_cobros_de_la_upq_pasan(texto):
+    assert not g.pide_precio_ajeno(texto)
+    assert g.validar_entrada(texto)[0]
+
+
+@pytest.mark.parametrize("texto", [
+    "cuánto cuesta un iphone", "precio de la gasolina", "cuánto cuesta un boleto a cancún",
+    "cuánto cuesta rentar un depa",
+    # Palabras de PALABRAS_EXCLUIDAS: están en los fragmentos o el corpus, pero aquí nombran algo ajeno.
+    "cuánto cuesta una casa en querétaro", "cuánto cuesta la comida en el mercado", "cuánto cuesta sacar la curp",
+    "cuánto cuesta un carro usado", "cuánto cuesta pintar mi cuarto",
+])
+def test_precios_ajenos_siguen_rechazandose(texto):
+    assert g.pide_precio_ajeno(texto)
+    assert g.validar_entrada(texto)[0::2] == (False, g.TRAMITE_AJENO)
+
+
+def test_precios_de_fuera_de_alcance_siguen_rechazandose():
+    fuera = pd.read_csv("data/fuera_de_alcance.csv")
+    de_precio = [t for t in fuera.texto if g.PIDE_PRECIO.search(g.limpiar_texto(t))]
+    assert de_precio  # el set sí trae preguntas de precio
+    assert [t for t in de_precio if g.validar_entrada(t)[0]] == []
+
+
+def test_vocabulario_upq_sin_rutas_saludos_ni_excluidas():
+    assert {"mecatronica", "sabatino", "mixta", "software", "recargo", "mia", "ti"} <= g.VOCABULARIO_UPQ
+    # Comercios de las paradas (solo en los fragmentos de rutas), saludos y palabras excluidas no cuentan.
+    assert not {"oxxo", "walmart", "holaa", "casa", "queretaro", "cuesta", "tener"} & g.VOCABULARIO_UPQ
+
+
+def test_ninguna_frase_del_corpus_cae_en_precio_ajeno():
+    corpus = pd.read_csv("data/corpus_upq.csv")
+    assert [t for t in corpus.texto if g.pide_precio_ajeno(t)] == []
+
+
 @pytest.mark.parametrize("archivo", ["prueba_adversarial", "prueba_estres", "prueba_usuarios", "prueba_informes"])
 def test_ninguna_pregunta_valida_de_los_sets_cae_en_precio_ajeno(archivo):
     prueba = pd.read_csv(f"data/{archivo}.csv")

@@ -9,7 +9,7 @@
   "fallback_por_tema": {
     "admision": {
       "tema": "admisión",
-      "palabras": ["admision", "admisiones", "admitido", "admitidos", "aspirante", "aspirantes", "ficha", "propedeutico", "curso de induccion", "examen de admision", "nuevo ingreso", "ingresar", "cupo", "entrar a la upq", "promedio minimo"],
+      "palabras": ["admision", "admisiones", "admitido", "admitidos", "aspirante", "aspirantes", "ficha", "propedeutico", "curso de induccion", "curso introductorio", "examen de habilidades", "examen de admision", "nuevo ingreso", "ingresar", "cupo", "entrar a la upq", "promedio minimo"],
       "pagina": "https://www.upq.mx/ServiciosEstudiantiles#/",
       "contacto": "proceso.admision@upq.edu.mx (Servicios Estudiantiles, ext. 352, 353 y 354 del 442 101 9000)"
     },
