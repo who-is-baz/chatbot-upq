@@ -164,3 +164,14 @@ div[role="dialog"] h2, div[role="dialog"] p, div[role="dialog"] button { color: 
   border-color: var(--upq-rojo) !important;
 }
 [data-testid="stPopoverBody"] [data-testid="stButtonGroup"] button[aria-checked="true"] p { color: #FFFFFF !important; }
+
+/* ---------------------------------------------------------------- modo técnico: detalle de cada respuesta */
+[data-testid="stChatMessage"] [data-testid="stExpander"] details {
+  background: var(--osc-superficie) !important;
+  border-color: var(--osc-borde) !important;
+}
+[data-testid="stChatMessage"] [data-testid="stExpander"] summary,
+[data-testid="stChatMessage"] [data-testid="stExpander"] summary:hover { background: var(--osc-superficie) !important; }
+[data-testid="stChatMessage"] [data-testid="stExpander"] summary *,
+[data-testid="stChatMessage"] [data-testid="stMetricValue"],
+[data-testid="stChatMessage"] [data-testid="stMetricLabel"] * { color: var(--osc-texto) !important; }
