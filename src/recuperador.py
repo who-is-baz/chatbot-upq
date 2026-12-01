@@ -127,7 +127,12 @@ def _filtrar_por_alias(texto: str, indices):
     """
     palabras = _carreras_pedidas(texto)
     if not palabras:
-        return indices, False
+        # Regla: sin una carrera nombrada, la pregunta es general ("qué licenciaturas tiene la UPQ", "qué es el
+        # TSU") y no debe responderse con el fragmento de una carrera al azar. Los ~70 fragmentos por carrera
+        # repiten "Licenciatura en…", "TSU" o "qué es" y le ganaban por volumen a la lista general (F007) y a la
+        # explicación del TSU (F008). Igual que con las rutas, solo compiten si la pregunta nombra su carrera.
+        generales = [i for i in indices if not _alias_de_fragmento[i]]
+        return (generales or indices), False
     filtrados = [i for i in indices if _alias_de_fragmento[i] & palabras]
     if not filtrados:
         return indices, False
