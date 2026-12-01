@@ -58,7 +58,14 @@ Los escaneados (preguntas frecuentes, servicio social, credencial, pagos, estaci
 
 - Convocatoria de **admisión 2027** (licenciatura).
 - **Catálogo de ingresos 2026** (está en *La Sombra de Arteaga* del 14 nov 2025, No. 91; no se pudo descargar). Falta el costo de recursamiento; otros precios se tomaron del SII (sección 8).
-- **Horarios** de biblioteca y de Servicios Estudiantiles.
+- **Horarios** de biblioteca, de Servicios Estudiantiles y de caja (solo hay el de facturación, en F088). Las páginas de
+  upq.mx (Directorio, Servicios Estudiantiles) se cargan con JavaScript y no se pudieron leer de forma automática el
+  30-nov-2026; hay que copiarlas a mano desde el navegador.
+- **Seguro facultativo:** ninguna fuente oficial leída lo describe. F004 solo pide la "captura del formulario del IMSS"
+  al inscribirse. Un resultado de búsqueda de upq.mx/servicios-estudiantiles lo menciona, pero la página dio error 500
+  y no se usó.
+- **Cupo por carrera, promedio mínimo y temario del examen:** la convocatoria 2026 no los publica (F141 lo dice así). La
+  guía de estudio que enlaza está en Dropbox, fuera de los dominios oficiales, y no se usó.
 - **Psicología, enfermería o servicio médico, papelería**: no aparecen en ningún documento. Orientación Educativa (ext. 365) existe, pero no hay descripción de sus servicios.
 - Que **el deporte sea obligatorio** en los primeros cuatrimestres: no aparece en planes ni reglamento. Solo se confirma que hay actividades co-curriculares por la tarde el primer año.
 - **Precios vigentes** de los cursos de idiomas (los que hay son de sep-dic 2025).
@@ -88,3 +95,20 @@ Se alinearon con el README: `ingles_idiomas`, `movilidad_intercambio` y `bibliot
 - **F135 a F140** (`ubicacion_transporte`): documento "Rutas de transporte 2026" (PDF de 6 páginas, una por ruta, fechado el 28-may-2026), proporcionado por el equipo. Las imágenes `assets/img/ubicacion/ruta_1.jpg` a `ruta_6.jpg` son esas páginas.
 - Se corrigieron erratas evidentes: "Liz" (Luz), "Constitullentes", "Blud." e "ISSTE".
 - Datos dudosos que se dejaron como vienen: en la ruta 4 (tarde) la parada 2 (12:42) tiene hora anterior a la parada 1 (12:43); en la ruta 6 (tarde) la parada 2 dice 13:37 entre las 12:35 y las 12:39.
+
+## 10. Fragmentos de huecos de informes (diciembre 2026)
+
+- **F141** (`admision`, promedio mínimo, cupo y guía de estudio): Convocatoria UPQ del 20-ene-2026 (PDF de
+  queretaro.gob.mx, leído completo, 3 páginas). Dice lo que la convocatoria pide y que **no** fija promedio mínimo ni
+  publica lugares por carrera. No da el temario del examen.
+- **F142** (`oferta_educativa`, posgrados): la oferta oficial (convocatoria 2026, convocatoria de posgrado ene-abr 2027 y
+  fichas de posgrado de upq.mx, ya usadas en F006, F007 y F079-F081) solo lista 3 maestrías. Por eso dice que en esa
+  oferta no hay doctorado.
+- **F143** (`oferta_educativa`, qué es el TSU y qué sigue): resumen sin datos nuevos. Sale de **F007** (lista de TSU de
+  cada programa, que coincide con la tabla de la convocatoria) y **F008** (TSU al terminar el 6.º cuatrimestre con su
+  estadía, estadía de licenciatura en el 10.º).
+- **F144** (`contacto_horarios`, rectora): comunicado 001/2026 de la Secretaría de las Mujeres del Gobierno del Estado
+  (queretaro.gob.mx, 19-ene-2026), que nombra a "la rectora de la Universidad Politécnica de Querétaro, Diana Pérez
+  Mejía". La extensión de Rectoría (101) viene de F120. El Directorio de upq.mx no se pudo leer para confirmarlo.
+- **F111:** el título cambió de "Cursos sabatinos…" a "Cursos o clases sabatinas…" porque, al agregar F141-F144, cambian
+  los pesos del recuperador y "hay clases de inglés" se quedaba en 0.099 de similitud, debajo del umbral de 0.10.

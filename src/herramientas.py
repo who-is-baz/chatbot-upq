@@ -65,6 +65,9 @@ PALABRAS_PROXIMO = ("proxim", "siguiente", "sigue", "cuanto falta", "esta semana
 PALABRAS_CONTACTO = ("telefono", "extension", "ext ", "correo", "contacto", "comunico", "marco", "hablo",
                      "numero", "mail", "email")
 PALABRAS_ENLACE = ("link", "liga", "enlace", "pagina", "sitio", "url", "web")
+# "quién es el rector" pide un nombre, no la extensión: lo contesta el fragmento de la rectora (F144).
+PIDE_NOMBRE = (" quien es ", " quien sera ", " como se llama ", " nombre del ", " nombre de la ")
+AREAS_CON_NOMBRE = {"Rectoría"}
 
 MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
          "octubre", "noviembre", "diciembre")
@@ -79,7 +82,11 @@ def elegir(intencion: str, texto: str):
         return "enlace", {"intencion": intencion}
 
     areas = _buscar_areas(limpio)
-    if areas and (intencion == "contacto_horarios" or any(p in limpio for p in PALABRAS_CONTACTO)):
+    pide_contacto = any(p in limpio for p in PALABRAS_CONTACTO)
+    if (areas and areas[0] in AREAS_CON_NOMBRE and not pide_contacto
+            and any(p in limpio for p in PIDE_NOMBRE)):
+        return None
+    if areas and (intencion == "contacto_horarios" or pide_contacto):
         return "contacto", {"area": areas[0]}
 
     if intencion == "calendario_escolar":

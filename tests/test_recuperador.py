@@ -295,17 +295,32 @@ def test_precio_de_la_credencial_da_f132():
 
 
 # ---------------------------------------------------------------- preguntas generales sin carrera nombrada
-@pytest.mark.parametrize("pregunta", ["qué licenciaturas tiene la upq", "qué maestrías tiene la upq",
-                                      "qué ingenierías tiene la upq"])
+@pytest.mark.parametrize("pregunta", ["qué licenciaturas tiene la upq", "qué ingenierías tiene la upq"])
 def test_lista_general_de_carreras_da_f007(pregunta):
     # Antes "licenciaturas" daba F069 (estadías de Administración): su título repite "Licenciatura".
     assert buscar(pregunta, "oferta_educativa")[0].id == "F007"
 
 
+@pytest.mark.parametrize("pregunta", ["qué maestrías tiene la upq", "tienen doctorado", "qué posgrados ofrece"])
+def test_posgrados_dan_f142(pregunta):
+    # F142 lista las 3 maestrías y aclara que no hay doctorado (antes "tienen doctorado" daba la respuesta corta).
+    assert buscar(pregunta, "oferta_educativa")[0].id == "F142"
+
+
 @pytest.mark.parametrize("pregunta", ["qué es el TSU", "qué significa TSU", "el tsu qué es"])
 def test_que_es_el_tsu_da_la_explicacion_general(pregunta):
-    # Antes daba el resumen de Mecatrónica (F011) o de IDIA (F010).
-    assert buscar(pregunta, "oferta_educativa")[0].id in {"F007", "F008"}
+    # Antes daba el resumen de Mecatrónica (F011) o de IDIA (F010); ahora F143 explica el TSU y qué sigue.
+    assert buscar(pregunta, "oferta_educativa")[0].id == "F143"
+
+
+@pytest.mark.parametrize("pregunta", ["cuál es el promedio para entrar", "cuántos lugares hay por carrera"])
+def test_promedio_y_cupo_dan_f141(pregunta):
+    assert buscar(pregunta, "admision")[0].id == "F141"
+
+
+@pytest.mark.parametrize("pregunta", ["quién es la rectora", "cómo se llama el rector"])
+def test_nombre_de_la_rectora_da_f144(pregunta):
+    assert buscar(pregunta, "contacto_horarios")[0].id == "F144"
 
 
 def test_fragmentos_generales_de_carreras_no_tienen_alias():

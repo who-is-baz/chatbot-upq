@@ -64,6 +64,9 @@ def test_todas_las_intenciones_tienen_enlace():
     ("correo de servicios estudiantiles", "contacto_horarios", ("contacto", {"area": "Servicios Estudiantiles"})),
     ("link de la pagina de becas", "becas", ("enlace", {"intencion": "becas"})),
     ("telefono del area de idiomas", "contacto_horarios", ("contacto", {"area": "Lengua Extranjera"})),
+    # Pide el contacto de Rectoría (no el nombre): sigue la herramienta.
+    ("telefono del rector", "contacto_horarios", ("contacto", {"area": "Rectoría"})),
+    ("quien es el rector y cual es su extension", "contacto_horarios", ("contacto", {"area": "Rectoría"})),
 ])
 def test_elegir_herramienta(texto, intencion, esperado):
     assert h.elegir(intencion, texto) == esperado
@@ -74,6 +77,9 @@ def test_elegir_herramienta(texto, intencion, esperado):
     ("como saco mi kardex", "servicios_escolares"),
     ("recuperar contraseña del correo institucional", "servicios_escolares"),
     ("hay becas por promedio", "becas"),
+    # Pide el nombre de la rectora: lo contesta el fragmento F144, no la extensión.
+    ("quien es el rector", "contacto_horarios"),
+    ("como se llama la rectora de la upq", "contacto_horarios"),
 ])
 def test_elegir_sin_herramienta(texto, intencion):
     assert h.elegir(intencion, texto) is None
