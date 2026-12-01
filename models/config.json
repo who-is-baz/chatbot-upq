@@ -1,4 +1,5 @@
 {
   "umbral_alto": 0.61,
-  "umbral_bajo": 0.33
+  "umbral_bajo": 0.33,
+  "umbral_fragmento": 0.37
 }

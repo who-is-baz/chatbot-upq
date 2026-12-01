@@ -305,7 +305,7 @@ if estado.pendiente:
         estado.mensajes.append({"rol": "usuario", "texto": pendiente["texto"]})
     estado.mensajes.append({"rol": "asistente", "texto": resultado["respuesta"],
                             "resultado": resultado, "pregunta": pendiente["texto"]})
-    if resultado["nivel"] == "respuesta" and resultado["origen"] in ("modelo", "cache"):
+    if resultado["nivel"] == "respuesta" and resultado["origen"] in ("modelo", "modelo+fragmento", "cache"):
         estado.ultima_intencion = resultado["intencion"]
     textos_usuario = [m["texto"] for m in estado.mensajes if m["rol"] == "usuario"]
     estado.sugerencia = bot.sugerencia_relacionada(textos_usuario, resultado["top3"])

@@ -59,8 +59,11 @@ def main():
     print(f"Fuera de alcance rechazadas: {(conf_fuera < bajo).mean():.0%} | "
           f"con respuesta directa: {(conf_fuera >= alto).mean():.0%}")
 
-    config = {"umbral_alto": alto, "umbral_bajo": bajo}
-    (RAIZ / "models" / "config.json").write_text(json.dumps(config, indent=2) + "\n")
+    # Conserva las otras claves (umbral_fragmento, de scripts/calibrar_fragmento.py, que se corre después).
+    ruta_config = RAIZ / "models" / "config.json"
+    config = json.loads(ruta_config.read_text(encoding="utf-8")) if ruta_config.exists() else {}
+    config.update(umbral_alto=alto, umbral_bajo=bajo)
+    ruta_config.write_text(json.dumps(config, indent=2) + "\n")
 
     umbrales = np.linspace(0, 1, 101)
     plt.figure(figsize=(8, 4.5))

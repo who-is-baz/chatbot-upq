@@ -28,7 +28,7 @@ def fijar_prediccion(monkeypatch, intencion, confianza):
 def test_responder_cumple_contrato(bot, texto):
     r = bot.responder(texto)
     assert CLAVES <= r.keys()
-    assert r["origen"] in {"guardrail", "cache", "modelo", "fallback"}
+    assert r["origen"] in {"guardrail", "cache", "modelo", "modelo+fragmento", "fallback"}
     assert isinstance(r["respuesta"], str) and r["respuesta"].strip()
 
 
@@ -88,6 +88,96 @@ def test_cada_motivo_de_guardrail_tiene_mensaje(bot):
 
 def test_umbrales_vienen_de_config(bot):
     assert 0 < bot.umbral_bajo < bot.umbral_alto <= 1
+    assert bot.umbral_fragmento is not None and 0 < bot.umbral_fragmento <= 1
+
+
+# ---------------------------------------------------------------- confianza media con fragmento fuerte
+FUERTE = "cómo saco mi pase de estacionamiento"  # F117 (estacionamiento), similitud ~0.54
+DEBIL = "requisitos de la beca"                  # F090 (becas), similitud ~0.29: hay fragmento, pero no basta
+
+
+def similitud(texto, intencion):
+    """Similitud del mejor fragmento de la intención, como la ve el chatbot (None si no hay fragmento)."""
+    fragmentos = recuperador.buscar(texto, intencion, k=1)
+    return fragmentos[0].similitud if fragmentos else None
+
+
+def test_confianza_media_con_fragmento_fuerte_responde(monkeypatch):
+    bot = ChatbotUPQ()
+    medio = (bot.umbral_alto + bot.umbral_bajo) / 2
+    assert similitud(FUERTE, "servicios_escolares") >= bot.umbral_fragmento
+    fijar_prediccion(monkeypatch, "servicios_escolares", medio)
+    r = bot.responder(FUERTE)
+    assert r["nivel"] == "respuesta" and r["origen"] == "modelo+fragmento" and not r["es_fallback"]
+    assert r["intencion"] == "servicios_escolares" and r["confianza"] == medio
+    assert r["fragmento"]["id"] == "F117" and r["fragmento"]["similitud"] >= bot.umbral_fragmento
+    assert r["fuente"] and r["sugerencias"] == [] and r["herramienta"] is None
+    assert bot.responder(FUERTE)["origen"] == "cache"  # no cambia con el día: se guarda como las del modelo
+
+
+@pytest.mark.parametrize("texto, intencion", [
+    (DEBIL, "becas"),                                           # hay fragmento, pero con similitud baja
+    ("cual es la capital de francia", "contacto_horarios"),     # ningún fragmento se parece
+])
+def test_confianza_media_con_fragmento_debil_aclara(monkeypatch, texto, intencion):
+    bot = ChatbotUPQ()
+    medio = (bot.umbral_alto + bot.umbral_bajo) / 2
+    sim = similitud(texto, intencion)
+    assert sim is None or sim < bot.umbral_fragmento
+    fijar_prediccion(monkeypatch, intencion, medio)
+    r = bot.responder(texto)
+    assert r["nivel"] == "aclaracion" and r["origen"] == "fallback" and r["es_fallback"]
+    assert r["fragmento"] is None and r["sugerencias"] == [intencion, "becas", "admision"]
+
+
+def test_umbral_fragmento_incluye_el_valor_exacto_y_se_puede_apagar(monkeypatch):
+    sim = similitud(FUERTE, "servicios_escolares")
+    for umbral, nivel in [(sim, "respuesta"), (sim + 1e-6, "aclaracion"), (None, "aclaracion")]:
+        bot = ChatbotUPQ()  # uno nuevo cada vez, para que la caché no conteste
+        bot.umbral_fragmento = umbral
+        fijar_prediccion(monkeypatch, "servicios_escolares", (bot.umbral_alto + bot.umbral_bajo) / 2)
+        assert bot.responder(FUERTE)["nivel"] == nivel, umbral
+
+
+def test_config_sin_umbral_fragmento_aclara_como_antes(tmp_path, monkeypatch):
+    import json
+    import shutil
+    from src.chatbot import RAIZ
+    umbrales = json.loads((RAIZ / "models" / "config.json").read_text(encoding="utf-8"))
+    umbrales.pop("umbral_fragmento", None)
+    for carpeta in ("models", "config", "data"):
+        (tmp_path / carpeta).mkdir()
+    (tmp_path / "models" / "config.json").write_text(json.dumps(umbrales), encoding="utf-8")
+    shutil.copy(RAIZ / "config" / "asistente.json", tmp_path / "config")
+    shutil.copy(RAIZ / "data" / "corpus_upq.csv", tmp_path / "data")
+    bot = ChatbotUPQ(raiz=tmp_path)
+    assert bot.umbral_fragmento is None
+    fijar_prediccion(monkeypatch, "servicios_escolares", (bot.umbral_alto + bot.umbral_bajo) / 2)
+    assert bot.responder(FUERTE)["nivel"] == "aclaracion"
+
+
+def test_ajena_parecida_a_un_tema_sigue_en_aclaracion(monkeypatch):
+    # La ajena de calibración con el fragmento más parecido (F118, ubicación) no llega al umbral.
+    bot = ChatbotUPQ()
+    texto = "cómo llego al aeropuerto de Querétaro"
+    assert similitud(texto, "ubicacion_transporte") < bot.umbral_fragmento
+    fijar_prediccion(monkeypatch, "ubicacion_transporte", (bot.umbral_alto + bot.umbral_bajo) / 2)
+    assert bot.responder(texto)["nivel"] == "aclaracion"
+
+
+def test_ajenas_no_cambian_con_el_nivel_nuevo():
+    # data/fuera_de_alcance.csv solo se usa para medir: con y sin umbral_fragmento, cada ajena termina igual
+    # y ninguna recibe respuesta directa.
+    ajenas = pd.read_csv("data/fuera_de_alcance.csv").texto
+    con, sin = ChatbotUPQ(), ChatbotUPQ()
+    sin.umbral_fragmento = None
+
+    def resumen(r):
+        return r["nivel"], r["origen"], r["intencion"], r["fallback_tema"], r["sugerencias"]
+
+    respuestas = [con.responder(t) for t in ajenas]
+    assert [resumen(r) for r in respuestas] == [resumen(sin.responder(t)) for t in ajenas]
+    assert [t for t, r in zip(ajenas, respuestas) if r["nivel"] == "respuesta"] == []
 
 
 # ---------------------------------------------------------------- recuperador

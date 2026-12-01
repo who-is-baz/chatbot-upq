@@ -2,7 +2,9 @@
 
 Flujo y 3 niveles según la confianza del router (umbrales en models/config.json):
   confianza >= umbral_alto           -> respuesta (herramienta, fragmento oficial o respuesta corta)
-  umbral_bajo <= confianza < alto    -> "¿Quisiste decir…?" con el top-3
+  umbral_bajo <= confianza < alto    -> respuesta con el mejor fragmento de la intención top-1 si su similitud con
+                                        la pregunta es >= umbral_fragmento (origen "modelo+fragmento"); si no,
+                                        "¿Quisiste decir…?" con el top-3
   confianza < umbral_bajo            -> fallback: por tema si la pregunta trae palabras de un tema
                                         (config/asistente.json, "fallback_por_tema"); si no, el genérico
 """
@@ -23,6 +25,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 # Valores de origen y nivel que devuelve responder()
 ORIGEN_GUARDRAIL, ORIGEN_CACHE, ORIGEN_MODELO, ORIGEN_FALLBACK = "guardrail", "cache", "modelo", "fallback"
+ORIGEN_MODELO_FRAGMENTO = "modelo+fragmento"  # confianza media, pero con un fragmento muy parecido a la pregunta
 NIVEL_RESPUESTA, NIVEL_ACLARACION, NIVEL_FALLBACK = "respuesta", "aclaracion", "fallback"
 INTENCIONES_SOCIALES = {"saludo", "despedida", "agradecimiento"}
 MAX_PALABRAS_SEGUIMIENTO = 5  # memoria corta: solo preguntas de seguimiento cortas
@@ -36,6 +39,10 @@ class ChatbotUPQ:
         umbrales = json.loads((raiz / "models" / "config.json").read_text(encoding="utf-8"))
         self.umbral_alto = float(umbrales["umbral_alto"])
         self.umbral_bajo = float(umbrales["umbral_bajo"])
+        # Similitud mínima del fragmento para responder con confianza media (scripts/calibrar_fragmento.py).
+        # Si falta o es null, la confianza media siempre pregunta "¿Quisiste decir…?", como antes.
+        fragmento = umbrales.get("umbral_fragmento")
+        self.umbral_fragmento = None if fragmento is None else float(fragmento)
         self.config = json.loads((raiz / "config" / "asistente.json").read_text(encoding="utf-8"))
 
         corpus = pd.read_csv(raiz / "data" / "corpus_upq.csv")
@@ -89,7 +96,7 @@ class ChatbotUPQ:
         elif confianza >= self.umbral_alto:
             resultado = self._contestar(texto, intencion)
         elif confianza >= self.umbral_bajo:
-            resultado = self._aclarar(top3)
+            resultado = self._fragmento_fuerte(texto, intencion) or self._aclarar(top3)
         else:
             resultado = self._fallback(clave)
         resultado.update(intencion=intencion, confianza=confianza, top3=top3, contexto_usado=usa_contexto)
@@ -98,8 +105,8 @@ class ChatbotUPQ:
             resultado.update(self._guardrail("salida_invalida"))
         # Solo se guardan respuestas del modelo que no cambian con el día (las del calendario sí cambian).
         # Tampoco las que dependen del contexto: "y cuánto dura" significa otra cosa en otro tema.
-        elif (resultado["origen"] == ORIGEN_MODELO and resultado["herramienta"] != "calendario"
-              and not usa_contexto):
+        elif (resultado["origen"] in (ORIGEN_MODELO, ORIGEN_MODELO_FRAGMENTO)
+              and resultado["herramienta"] != "calendario" and not usa_contexto):
             self.cache.set(clave, resultado)
         return self._cerrar(resultado, inicio, texto)
 
@@ -156,12 +163,27 @@ class ChatbotUPQ:
                               ORIGEN_MODELO, NIVEL_RESPUESTA, herramienta=nombre)
         fragmentos = recuperador.buscar(texto, intencion, k=1) if texto else []
         if fragmentos:
-            f = fragmentos[0]
-            return self._base(f.texto, f.fuente, ORIGEN_MODELO, NIVEL_RESPUESTA, fragmento={
-                "id": f.id, "titulo": f.titulo, "imagen": f.imagen,
-                "vigencia": f.vigencia, "similitud": f.similitud,
-            })
+            return self._con_fragmento(fragmentos[0], ORIGEN_MODELO)
         return self._base(corta["respuesta"], corta["fuente"], ORIGEN_MODELO, NIVEL_RESPUESTA)
+
+    def _fragmento_fuerte(self, texto: str, intencion: str) -> dict | None:
+        """Confianza media: responde con el mejor fragmento de la intención top-1 si su similitud con la pregunta
+        llega a umbral_fragmento. Si no llega (o no hay fragmento), None y el orquestador aclara como siempre.
+
+        Solo fragmentos: las herramientas y la respuesta corta se quedan para la confianza alta.
+        """
+        if self.umbral_fragmento is None:
+            return None
+        fragmentos = recuperador.buscar(texto, intencion, k=1)
+        if not fragmentos or fragmentos[0].similitud < self.umbral_fragmento:
+            return None
+        return self._con_fragmento(fragmentos[0], ORIGEN_MODELO_FRAGMENTO)
+
+    def _con_fragmento(self, f: recuperador.Fragmento, origen: str) -> dict:
+        return self._base(f.texto, f.fuente, origen, NIVEL_RESPUESTA, fragmento={
+            "id": f.id, "titulo": f.titulo, "imagen": f.imagen,
+            "vigencia": f.vigencia, "similitud": f.similitud,
+        })
 
     def _aclarar(self, top3: list) -> dict:
         # Saludo, despedida y agradecimiento no son temas que valga la pena sugerir en "¿Quisiste decir…?".

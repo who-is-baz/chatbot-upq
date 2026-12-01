@@ -20,14 +20,15 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 | Modelo elegido | Regresión Logística (`C=10`) sobre TF-IDF de n-gramas de caracteres |
 | F1 macro (validación cruzada, 5 folds) | **0.877 ± 0.017** (accuracy 0.866) |
 | F1 macro (prueba 80/20, 126 frases no vistas) | **0.831** |
-| Umbrales calibrados | `umbral_alto` = **0.61**, `umbral_bajo` = **0.33** (`models/config.json`, calibrados con el corpus final) |
+| Umbrales calibrados | `umbral_alto` = **0.61**, `umbral_bajo` = **0.33** (`models/config.json`, calibrados con el corpus final) y `umbral_fragmento` = **0.37** (similitud del fragmento para responder con confianza media) |
 | Respuestas directas (calibración) | **45 %** de las preguntas, con **99 %** de acierto |
+| Respuesta con fragmento en confianza media (calibración) | **28 de 264** frases de confianza media pasan de "¿Quisiste decir…?" a respuesta, con **96 %** de acierto de intención; **0** ajenas |
 | Preguntas ajenas rechazadas (calibración) | **78 %** de las que llegan al modelo; **0 %** respondidas directo |
-| Prueba adversarial (41 preguntas, no usadas para entrenar) | **48 %** de las válidas con respuesta directa, **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
+| Prueba adversarial (41 preguntas, no usadas para entrenar) | **52 %** de las válidas con respuesta directa, **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
 | Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **78 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
-| Preguntas de informes (124 preguntas, no usadas para entrenar) | **79 %** de las válidas con respuesta directa, **100 %** correctas; fragmento correcto en 69 de 70; 0 ajenas respondidas directo |
+| Preguntas de informes (124 preguntas, no usadas para entrenar) | **80 %** de las válidas con respuesta directa, **100 %** correctas; fragmento correcto en 70 de 71; 0 ajenas respondidas directo |
 | Preguntas ajenas con fallback por tema | **0** de 48 en `fuera_de_alcance.csv`; en los 4 sets, 2 (las dos de "cuántos alumnos" del registro, ver limitaciones) |
-| Pruebas automáticas | **487** pruebas con pytest (`python -m pytest`) |
+| Pruebas automáticas | **501** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
@@ -36,7 +37,8 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
   o guardrail), y así queda en el registro.
 - **Seguro:** antes del modelo se rechazan datos personales (correo, teléfono, CURP, tarjeta, matrícula), lenguaje ofensivo,
   intentos de manipulación y preguntas sobre otras instituciones; el registro no guarda datos personales.
-- **Sabe decir "no sé":** con confianza media pregunta "¿Quisiste decir…?" con las 3 opciones más probables ("Creo que
+- **Sabe decir "no sé":** con confianza media solo responde si un fragmento oficial de la intención más probable se
+  parece mucho a la pregunta; si no, pregunta "¿Quisiste decir…?" con las 3 opciones más probables ("Creo que
   preguntas por becas. ¿Es alguno de estos?"), y con confianza baja no adivina: si la pregunta nombra un tema conocido,
   dice que ese dato exacto no lo tiene, a qué página oficial entrar, a quién escribir y ofrece un botón con lo que sí
   sabe del tema (fallback por tema); si no, da los datos de contacto generales.
@@ -61,7 +63,9 @@ Entrada del usuario
    │                         │
    │                         ▼
    │                  [Guardrails de salida] → respuesta + fuente (origen: modelo)
-   ├─ confianza media ─► "¿Quisiste decir…?" con las 3 mejores intenciones
+   ├─ confianza media ─► ¿el mejor fragmento de la intención top-1 tiene similitud ≥ umbral_fragmento?
+   │                        ├─ sí ─► respuesta con ese fragmento + fuente (origen: modelo+fragmento)
+   │                        └─ no ─► "¿Quisiste decir…?" con las 3 mejores intenciones
    └─ confianza baja ──► ¿nombra un tema? ── sí ─► fallback por tema: página, contacto y botón del tema
                                           └─ no ─► fallback genérico con datos de contacto (origen: fallback)
    │
@@ -131,8 +135,52 @@ corpus".
 | Zona | Qué hace | Validación cruzada |
 |---|---|---|
 | confianza ≥ 0.61 | responde directo | 45 % de las preguntas, 99 % de acierto; 0 % de las ajenas |
-| 0.33 ≤ confianza < 0.61 | "¿Quisiste decir…?" con el top-3 | 31 % |
+| 0.33 ≤ confianza < 0.61 | responde con el fragmento de la top-1 si su similitud es ≥ 0.37 (ver abajo); si no, "¿Quisiste decir…?" con el top-3 | 31 % |
 | confianza < 0.33 | fallback con datos de contacto | 24 % de las válidas; rechaza el 78 % de las ajenas |
+
+### Respuesta con fragmento en confianza media (`scripts/calibrar_fragmento.py`)
+Con confianza media, antes de preguntar "¿Quisiste decir…?", el recuperador busca el mejor fragmento de la intención
+top-1 (con las mismas reglas de siempre: carreras, cuatrimestres, rutas). Si su similitud coseno con la pregunta es
+≥ **S** (`umbral_fragmento` en `models/config.json`, hoy **0.37**), responde con ese fragmento: nivel `respuesta`,
+origen `modelo+fragmento`, con su fuente, imagen y vigencia. Si no llega, o la intención no tiene fragmentos, aclara
+como antes. Solo usa fragmentos: las herramientas y la respuesta corta siguen siendo de la confianza alta. Sin
+`umbral_fragmento` (o en `null`), la confianza media siempre aclara.
+
+S se calibra **solo** con el corpus (validación cruzada con los mismos 5 folds de `calibrar_umbrales.py`) y con
+`data/fuera_de_alcance.csv`; los 4 sets de prueba no se usan para elegirlo. Cada frase del corpus recibe la predicción
+de un modelo que no la vio; las de confianza media pasan al recuperador con su intención top-1, igual que en el
+chatbot, y lo mismo las ajenas que pasan los guardrails. S es el valor más bajo, de 0.01 en 0.01, con **0 ajenas
+respondidas** y **al menos 95 % de acierto de intención** en las frases que se responderían (con al menos 5, el mismo
+mínimo de `calibrar_umbrales.py`). El script imprime la curva y guarda S sin tocar `umbral_alto` ni `umbral_bajo`.
+Con el corpus actual (931 frases), 264 caen en confianza media:
+
+| S | Frases de confianza media que se responderían | Acierto de intención | Ajenas que se responderían (de 10) |
+|---|---|---|---|
+| 0.20 | 123 (47 %) | 84.6 % | 1 |
+| 0.25 | 83 (31 %) | 88.0 % | 0 |
+| 0.30 | 60 (23 %) | 91.7 % | 0 |
+| 0.35 | 34 (13 %) | 91.2 % | 0 |
+| **0.37** | **28 (11 %)** | **96.4 %** (27 de 28) | **0** |
+| 0.40 | 20 (8 %) | 100 % | 0 |
+| 0.50 | 4 (2 %) | 100 % | 0 |
+
+La ajena de calibración más parecida a un fragmento ("cómo llego al aeropuerto de Querétaro", con F118 de ubicación)
+llega a 0.245. Desde 0.37 el acierto ya no baja de 95 % (desde 0.39 es 100 %).
+
+Efecto en los conjuntos de prueba, corridos una sola vez y al final, con S ya fijado en 0.37:
+
+| Set | Antes (solo "¿Quisiste decir…?") | Con el nivel nuevo |
+|---|---|---|
+| Adversarial | 14 de 29 directas (48 %), 100 % correctas; 10 aclaraciones | 15 de 29 directas (52 %), 100 % correctas; 9 aclaraciones |
+| Consultas del registro | 45 de 58 directas (78 %), 100 % correctas | sin cambios |
+| Informes | 95 de 120 directas (79 %), 100 % correctas; fragmento correcto 69 de 70 | 96 de 120 (80 %), 100 % correctas; fragmento correcto 70 de 71 |
+| Estrés (desarrollo) | 64 de 85 directas (75 %), 94 % correctas (60) | sin cambios |
+| Ajenas respondidas directo (4 sets / `fuera_de_alcance.csv`) | 1 (estrés) / 0 | 1 (la misma) / 0 |
+
+Cambian dos preguntas, las dos con la intención y el fragmento correctos: "¿se puede dejar el carro dentro de la UPQ o
+hay estacionamiento para alumnos?" (F117, similitud 0.42) y "hay curso propedéutico" (F002, 0.370, justo en el
+límite). En informes, la correcta en el top-3 de las aclaraciones baja de 95 % a 94 % solo porque una aclaración
+acertada pasó a respuesta directa (quedan 17 de 18).
 
 ### Guardrails (`src/guardrails.py`)
 Reglas fijas antes del modelo, porque estos casos son patrones exactos que no necesitan entrenamiento: entrada vacía o
@@ -172,6 +220,7 @@ El modelo es una foto del corpus; si el corpus cambia, se repite la cadena compl
 python scripts/unir_corpus.py        # une y valida el corpus
 python -m src.entrenamiento          # genera models/modelo.pkl y models/vectorizador.pkl
 python scripts/calibrar_umbrales.py  # actualiza models/config.json y docs/curva_umbral.png
+python scripts/calibrar_fragmento.py # actualiza umbral_fragmento en models/config.json (depende de los dos umbrales)
 ```
 Después se vuelve a ejecutar el notebook (Restart y Run All) para actualizar la comparativa.
 
@@ -201,17 +250,18 @@ python scripts/evaluar_prueba.py data/prueba_usuarios.csv
 python scripts/evaluar_prueba.py data/prueba_informes.csv
 ```
 
-Medido el 1 de diciembre con el modelo actual (931 frases) y los umbrales de `models/config.json` (0.61 y 0.33):
+Medido el 1 de diciembre con el modelo actual (931 frases) y los umbrales de `models/config.json` (0.61, 0.33 y
+`umbral_fragmento` 0.37):
 
 | Métrica | Prueba adversarial | Consultas del registro | Informes | Estrés (desarrollo) |
 |---|---|---|---|---|
 | Guardrails que rechazaron | 4 de 4 | 3 de 3 | (no tiene) | 10 de 10 |
-| Válidas con respuesta directa | 48 % (14 de 29), 100 % correctas | 78 % (45 de 58), 100 % correctas | 79 % (95 de 120), 100 % correctas | 75 % (64 de 85), 94 % correctas (60) |
-| Válidas con "¿Quisiste decir…?" | 34 %, correcta en el top-3 el 100 % | 17 %, correcta en el top-3 el 100 % | 16 %, correcta en el top-3 el 95 % | 18 %, correcta en el top-3 el 93 % |
+| Válidas con respuesta directa | 52 % (15 de 29), 100 % correctas | 78 % (45 de 58), 100 % correctas | 80 % (96 de 120), 100 % correctas | 75 % (64 de 85), 94 % correctas (60) |
+| Válidas con "¿Quisiste decir…?" | 31 %, correcta en el top-3 el 100 % | 17 %, correcta en el top-3 el 100 % | 15 %, correcta en el top-3 el 94 % | 18 %, correcta en el top-3 el 93 % |
 | Válidas en fallback (de ellas, por tema) | 17 % (5 de 5) | 5 % (1 de 3) | 5 % (3 de 6) | 7 % (3 de 6) |
 | Ajenas rechazadas / con aclaración / respondidas directo | 6 / 2 / 0 de 8 | 6 / 0 / 0 de 6 | 3 / 1 / 0 de 4 | 18 / 6 / 1 de 25 |
 | Ajenas con fallback por tema | 0 | 2 | 0 | 0 |
-| Fragmento correcto en directas | — | — | 69 de 70 | — |
+| Fragmento correcto en directas | — | — | 70 de 71 | — |
 
 En `fuera_de_alcance.csv` (48): 9 las rechazan los guardrails, 10 van a "¿Quisiste decir…?", 29 al fallback genérico,
 0 al fallback por tema y 0 se responden directo. En las 15 filas tipo "hueco" de informes, 6 terminan en respuesta
@@ -241,7 +291,9 @@ Las cifras de este README son reales, pero algunas son optimistas por cómo se o
 - **Conjunto de estrés:** se usó para encontrar fallas y varias reglas de los guardrails se agregaron después de verlo;
   sus resultados posteriores ya no son una medición independiente.
 - **Calibración del umbral:** las preguntas ajenas de `data/fuera_de_alcance.csv` sirvieron para elegir el umbral y
-  también para medir cuántas rechaza, así que ese porcentaje de rechazo es optimista.
+  también para medir cuántas rechaza, así que ese porcentaje de rechazo es optimista. Lo mismo con `umbral_fragmento`:
+  el "0 ajenas respondidas" de su calibración sale de las mismas ajenas que lo eligieron. Los 4 sets de prueba no se
+  usaron para elegirlo; se corrieron una sola vez, con S ya fijado.
 - **Frases repetidas:** 4 saludos y despedidas de la prueba de estrés ("buenas tardes", "bye", "nos vemos luego",
   "grax") también están en el corpus; son frases sociales y no cambian las cifras de las intenciones de la UPQ.
 
@@ -265,6 +317,10 @@ las consultas reales de usuarios.
 - **Huecos que se quedan en "¿Quisiste decir…?":** el fallback por tema solo actúa con confianza baja. De las 15
   preguntas tipo "hueco" de informes, 7 tienen confianza media (por ejemplo, "cuántos alumnos aceptan" o "horario de
   servicios escolares") y siguen mostrando la aclaración con 3 botones, no la página y el contacto del tema.
+- **Respuesta con fragmento en confianza media:** S sale de pocos casos (28 frases, una con la intención equivocada) y
+  solo mide el acierto de intención, no el del fragmento (el corpus no dice qué fragmento espera cada frase). Un
+  fragmento puede parecerse por las palabras y no contestar justo lo que se pregunta. De las dos preguntas de prueba
+  que ganaron respuesta, "hay curso propedéutico" queda justo en el límite (0.370).
 - **Fallback por tema por palabras:** si una pregunta nombra dos temas con el mismo número de palabras, gana el primero
   del archivo ("kárdex" y "clases de alemán" empatan y gana carreras). Un tema ajeno con una palabra de la lista
   también lo activa; por eso se dejaron fuera palabras ambiguas como "abre", "hora", "examen" o "título".
@@ -410,7 +466,8 @@ models/                      modelo.pkl, vectorizador.pkl, config.json (umbrales
 notebooks/                   ciclo de vida del modelo (comparativa, matrices y análisis de errores)
 src/                         preprocesamiento, entrenamiento, router, guardrails, recuperador, cache,
                              herramientas, registro, sugeridas, chatbot (orquestador)
-scripts/                     unir_corpus.py, calibrar_umbrales.py, evaluar_prueba.py, revisar_registro.py
+scripts/                     unir_corpus.py, calibrar_umbrales.py, calibrar_fragmento.py, evaluar_prueba.py,
+                             revisar_registro.py
 tests/                       pruebas con pytest (un archivo por módulo)
 docs/                        curva de umbral, capturas de la interfaz e inventario de fuentes
 app.py                       interfaz Streamlit
@@ -433,7 +490,7 @@ assets/                      estilos (normal y oscuro), logo, mascotas, íconos 
 ## Contrato entre módulos
 
 `ChatbotUPQ.responder(texto) -> dict` con: `intencion`, `confianza`, `respuesta`, `fuente`, `es_fallback`, `top3`,
-`origen` (`guardrail` | `cache` | `modelo` | `fallback`), `nivel` (`respuesta` | `aclaracion` | `fallback`),
+`origen` (`guardrail` | `cache` | `modelo` | `modelo+fragmento` | `fallback`), `nivel` (`respuesta` | `aclaracion` | `fallback`),
 `fragmento`, `herramienta`, `sugerencias`, `contexto_usado`, `fallback_tema` (la intención del fallback por tema, o
 `None`) y `latencia_ms`.
 
