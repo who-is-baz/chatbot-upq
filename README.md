@@ -16,19 +16,20 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 
 | Qué | Resultado |
 |---|---|
-| Corpus | **627 frases** en **19 intenciones** (de 20 a 58 por intención), cada intención con una respuesta oficial y su fuente |
+| Corpus | **1022 frases** en **19 intenciones** (de 22 a 112 por intención), cada intención con una respuesta oficial y su fuente |
 | Modelo elegido | Regresión Logística (`C=10`) sobre TF-IDF de n-gramas de caracteres |
-| F1 macro (validación cruzada, 5 folds) | **0.877 ± 0.017** (accuracy 0.866) |
-| F1 macro (prueba 80/20, 126 frases no vistas) | **0.831** |
-| Umbrales calibrados | `umbral_alto` = **0.61**, `umbral_bajo` = **0.33** (`models/config.json`, calibrados con el corpus final) y `umbral_fragmento` = **0.37** (similitud del fragmento para responder con confianza media) |
-| Respuestas directas (calibración) | **45 %** de las preguntas, con **99 %** de acierto |
-| Respuesta con fragmento en confianza media (calibración) | **28 de 264** frases de confianza media pasan de "¿Quisiste decir…?" a respuesta, con **96 %** de acierto de intención; **0** ajenas |
-| Preguntas ajenas rechazadas (calibración) | **78 %** de las que llegan al modelo; **0 %** respondidas directo |
+| F1 macro (validación cruzada, 5 folds) | **0.862 ± 0.014** (accuracy 0.854) |
+| F1 macro (prueba 80/20, 205 frases no vistas) | **0.838** |
+| Umbrales vigentes | `umbral_alto` = **0.61**, `umbral_bajo` = **0.33** y `umbral_fragmento` = **0.37** (`models/config.json`). Se calibraron con un corpus anterior y no se han recalibrado con las 1022 frases; ver "Estado de la calibración" |
+| Respuestas directas (calibración) | **56 %** de las preguntas (569 de 1022), con **97.5 %** de acierto |
+| Respuesta con fragmento en confianza media (calibración) | **32 de 306** frases de confianza media pasan de "¿Quisiste decir…?" a respuesta, con **87.5 %** (28 de 32) de acierto de intención; **0** ajenas |
+| Preguntas ajenas rechazadas (calibración) | **72 %** (28 de 39) de las que llegan al modelo; **0 %** respondidas directo |
 | Prueba adversarial (41 preguntas, no usadas para entrenar) | **52 %** de las válidas con respuesta directa, **100 %** correctas; en "¿Quisiste decir…?" la correcta está en el top-3 el **100 %**; guardrails 4 de 4 |
-| Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **78 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
-| Preguntas de informes (124 preguntas, no usadas para entrenar) | **80 %** de las válidas con respuesta directa, **100 %** correctas; fragmento correcto en 70 de 71; 0 ajenas respondidas directo |
-| Preguntas ajenas con fallback por tema | **0** de 48 en `fuera_de_alcance.csv`; en los 4 sets, 2 (las dos de "cuántos alumnos" del registro, ver limitaciones) |
-| Pruebas automáticas | **592** pruebas con pytest (`python -m pytest`) |
+| Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **79 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 1 ajena respondida directo ("cuántos alumnos ha tenido la universidad", ver limitaciones) |
+| Preguntas de informes (124 preguntas, no usadas para entrenar) | **82 %** de las válidas con respuesta directa, **100 %** correctas; fragmento correcto en 71 de 72; 0 ajenas respondidas directo |
+| Evaluación ciega (43 preguntas escritas aparte; ver "Evaluación ciega") | **43 %** de las válidas con respuesta directa, **94 %** correctas (17 de 18); en "¿Quisiste decir…?" la correcta está en el top-3 el 85 % |
+| Preguntas ajenas con fallback por tema | **0** de 48 en `fuera_de_alcance.csv`; en los 4 sets, 1 (una de las dos de "cuántos alumnos" del registro, ver limitaciones) |
+| Pruebas automáticas | **734** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
@@ -111,17 +112,18 @@ El TF-IDF se ajusta solo con el entrenamiento de cada fold, para evitar fuga de 
 
 | Modelo | F1 macro ± desv. | Accuracy | F1 macro en la prueba 80/20 |
 |---|---|---|---|
-| LinearSVC | 0.880 ± 0.024 | 0.872 | 0.849 |
-| **LogisticRegression (C=10)** | **0.877 ± 0.017** | 0.866 | **0.831** |
-| LogisticRegression (C=1) | 0.784 ± 0.028 | 0.778 | 0.790 |
-| KNN (coseno, k=3) | 0.689 ± 0.054 | 0.694 | 0.674 |
-| MultinomialNB | 0.636 ± 0.044 | 0.676 | 0.674 |
+| LinearSVC | 0.891 ± 0.021 | 0.885 | 0.858 |
+| **LogisticRegression (C=10)** | **0.862 ± 0.014** | 0.854 | **0.838** |
+| LogisticRegression (C=1) | 0.732 ± 0.046 | 0.745 | 0.718 |
+| KNN (coseno, k=3) | 0.694 ± 0.037 | 0.684 | 0.653 |
+| MultinomialNB | 0.489 ± 0.034 | 0.594 | 0.470 |
 
-Se eligió **Regresión Logística con C=10**. En validación cruzada empata con LinearSVC (0.877 frente a 0.880: la
-diferencia de 0.004 es menor que la desviación estándar), así que el F1 no decide; lo decide que la regresión logística
-da probabilidades nativas (`predict_proba`), que el fallback por umbral necesita, sin una calibración adicional. C=10
-supera a C=1 por 0.093, más de cinco desviaciones estándar. En la prueba 80/20 (126 frases que el modelo no vio, con el
-TF-IDF ajustado solo con el 80 %), la regresión logística obtiene 0.831.
+Se eligió **Regresión Logística con C=10**, pero **no por tener el mejor F1: LinearSVC lo supera**. En validación
+cruzada LinearSVC saca 0.891 contra 0.862 (diferencia de 0.029, mayor que la desviación estándar de 0.021, así que ya
+no es un empate) y en la prueba 80/20 (205 frases que el modelo no vio, con el TF-IDF ajustado solo con el 80 %) saca
+0.858 contra 0.838 (0.020 más). La regresión logística se eligió porque da probabilidades nativas (`predict_proba`),
+que el fallback por umbral necesita; LinearSVC exigiría una calibración adicional. El costo es de unas 3 centésimas de
+F1 macro, y se acepta de forma explícita. C=10 supera a C=1 por 0.130, unas nueve veces la desviación de C=10 (0.014).
 
 ### Calibración del umbral (`scripts/calibrar_umbrales.py`)
 Con validación cruzada sobre el corpus y con `data/fuera_de_alcance.csv` (preguntas ajenas a la UPQ que nunca se
@@ -129,17 +131,22 @@ usan para entrenar):
 - `umbral_bajo` se fija para rechazar el 80 % de las preguntas ajenas que pasan los guardrails.
 - `umbral_alto` es el valor más bajo con al menos 95 % de acierto, al menos 5 casos y ninguna pregunta ajena por encima.
 
-Los umbrales de `models/config.json` (0.61 y 0.33), la curva y la tabla de abajo salen de correr el script con el
-corpus final de 627 frases. Si el corpus cambia, se recalibran con la cadena de "Reentrenar después de cambiar el
-corpus".
+**Estado de la calibración (1 de diciembre).** Los umbrales de `models/config.json` (0.61, 0.33 y 0.37) y la curva de
+`docs/curva_umbral.png` se calibraron con un corpus anterior; no se recalibraron con las 1022 frases actuales, porque
+cambiarlos modifica el comportamiento de todo el asistente y se decide aparte. Con el corpus actual, correr
+`scripts/calibrar_umbrales.py` daría `umbral_bajo` = 0.37 y `umbral_alto` = 0.59 (58 % de respuestas directas con 97 % de
+acierto, 82 % de las ajenas rechazadas), y con los umbrales vigentes `scripts/calibrar_fragmento.py` no encuentra ningún
+S que cumpla su criterio (`umbral_fragmento` = `null`). Las cifras de este README (zonas y fragmento) son las que
+resultan de **aplicar los umbrales vigentes** al corpus actual, con validación cruzada. Para recalibrar, se corre la
+cadena de "Reentrenar después de cambiar el corpus".
 
 ![Curva de calibración del umbral](docs/curva_umbral.png)
 
 | Zona | Qué hace | Validación cruzada |
 |---|---|---|
-| confianza ≥ 0.61 | responde directo | 45 % de las preguntas, 99 % de acierto; 0 % de las ajenas |
-| 0.33 ≤ confianza < 0.61 | responde con el fragmento de la top-1 si su similitud es ≥ 0.37 (ver abajo); si no, "¿Quisiste decir…?" con el top-3 | 31 % |
-| confianza < 0.33 | fallback con datos de contacto | 24 % de las válidas; rechaza el 78 % de las ajenas |
+| confianza ≥ 0.61 | responde directo | 56 % de las preguntas, 97.5 % de acierto; 0 % de las ajenas |
+| 0.33 ≤ confianza < 0.61 | responde con el fragmento de la top-1 si su similitud es ≥ 0.37 (ver abajo); si no, "¿Quisiste decir…?" con el top-3 | 30 % (80 % con la intención top-1 correcta) |
+| confianza < 0.33 | fallback con datos de contacto | 14 % de las válidas; rechaza el 72 % (28 de 39) de las ajenas |
 
 ### Respuesta con fragmento en confianza media (`scripts/calibrar_fragmento.py`)
 Con confianza media, antes de preguntar "¿Quisiste decir…?", el recuperador busca el mejor fragmento de la intención
@@ -155,35 +162,40 @@ de un modelo que no la vio; las de confianza media pasan al recuperador con su i
 chatbot, y lo mismo las ajenas que pasan los guardrails. S es el valor más bajo, de 0.01 en 0.01, con **0 ajenas
 respondidas** y **al menos 95 % de acierto de intención** en las frases que se responderían (con al menos 5, el mismo
 mínimo de `calibrar_umbrales.py`). El script imprime la curva y guarda S sin tocar `umbral_alto` ni `umbral_bajo`.
-Con el corpus actual (931 frases), 264 caen en confianza media:
+Con el corpus actual (1022 frases) y los umbrales vigentes (0.33 y 0.61), 306 caen en confianza media (80 % con la
+intención top-1 correcta):
 
-| S | Frases de confianza media que se responderían | Acierto de intención | Ajenas que se responderían (de 10) |
+| S | Frases de confianza media que se responderían | Acierto de intención | Ajenas que se responderían (de 11) |
 |---|---|---|---|
-| 0.20 | 123 (47 %) | 84.6 % | 1 |
-| 0.25 | 83 (31 %) | 88.0 % | 0 |
-| 0.30 | 60 (23 %) | 91.7 % | 0 |
-| 0.35 | 34 (13 %) | 91.2 % | 0 |
-| **0.37** | **28 (11 %)** | **96.4 %** (27 de 28) | **0** |
-| 0.40 | 20 (8 %) | 100 % | 0 |
-| 0.50 | 4 (2 %) | 100 % | 0 |
+| 0.20 | 149 (49 %) | 82.6 % | 1 |
+| 0.25 | 100 (33 %) | 88.0 % | 0 |
+| 0.30 | 70 (23 %) | 90.0 % | 0 |
+| 0.35 | 36 (12 %) | 86.1 % | 0 |
+| **0.37** (vigente) | **32 (10 %)** | **87.5 %** (28 de 32) | **0** |
+| 0.40 | 24 (8 %) | 87.5 % | 0 |
+| 0.50 | 9 (3 %) | 88.9 % | 0 |
 
-La ajena de calibración más parecida a un fragmento ("cómo llego al aeropuerto de Querétaro", con F118 de ubicación)
-llega a 0.245. Desde 0.37 el acierto ya no baja de 95 % (desde 0.39 es 100 %).
+La ajena de calibración más parecida a un fragmento ("cómo llego al aeropuerto de Querétaro") llega a 0.244. **Con el
+corpus actual el valor vigente no cumple el criterio de 95 %:** el acierto de intención se queda entre 83 % y 91 % de
+S = 0.20 a 0.55 y el primer S que llega a 95 % es 0.59, con solo 2 frases (el mínimo es 5), por eso el script devolvería
+`null`. Con 0.37 el nivel sigue sin dejar pasar ajenas (0 de 11), pero responde con un acierto de intención menor al
+que pide el criterio; mantenerlo o apagarlo (`umbral_fragmento` = `null`) queda como decisión pendiente.
 
-Efecto en los conjuntos de prueba, corridos una sola vez y al final, con S ya fijado en 0.37:
+Efecto en los conjuntos de prueba con el modelo y el corpus actuales, con S = 0.37 frente a apagarlo (los números son
+de la corrida del 1 de diciembre; S no se ajustó con estos sets):
 
-| Set | Antes (solo "¿Quisiste decir…?") | Con el nivel nuevo |
+| Set | Antes (solo "¿Quisiste decir…?") | Con el nivel de fragmento |
 |---|---|---|
 | Adversarial | 14 de 29 directas (48 %), 100 % correctas; 10 aclaraciones | 15 de 29 directas (52 %), 100 % correctas; 9 aclaraciones |
-| Consultas del registro | 45 de 58 directas (78 %), 100 % correctas | sin cambios |
-| Informes | 95 de 120 directas (79 %), 100 % correctas; fragmento correcto 69 de 70 | 96 de 120 (80 %), 100 % correctas; fragmento correcto 70 de 71 |
-| Estrés (desarrollo) | 64 de 85 directas (75 %), 94 % correctas (60) | sin cambios |
-| Ajenas respondidas directo (4 sets / `fuera_de_alcance.csv`) | 1 (estrés) / 0 | 1 (la misma) / 0 |
+| Consultas del registro | 45 de 58 directas (78 %), 100 % correctas; 11 aclaraciones | 46 de 58 (79 %), 100 % correctas; 10 aclaraciones |
+| Informes | 97 de 120 directas (81 %), 100 % correctas; fragmento correcto 70 de 71 | 98 de 120 (82 %), 100 % correctas; fragmento correcto 71 de 72 |
+| Estrés (desarrollo) | 63 de 85 directas (74 %), 94 % correctas (59) | sin cambios |
+| Ajenas respondidas directo (4 sets / `fuera_de_alcance.csv`) | 2 (registro y estrés) / 0 | 2 (las mismas) / 0 |
 
-Cambian dos preguntas, las dos con la intención y el fragmento correctos: "¿se puede dejar el carro dentro de la UPQ o
-hay estacionamiento para alumnos?" (F117, similitud 0.42) y "hay curso propedéutico" (F002, 0.370, justo en el
-límite). En informes, la correcta en el top-3 de las aclaraciones baja de 95 % a 94 % solo porque una aclaración
-acertada pasó a respuesta directa (quedan 17 de 18).
+Cambian tres preguntas, las tres con la intención y el fragmento correctos: "¿se puede dejar el carro dentro de la UPQ
+o hay estacionamiento para alumnos?" (F117, similitud 0.419), "plan automotriz" (F012, 0.416) y "hay curso propedéutico"
+(F002, 0.371, justo en el límite). En informes, la correcta en el top-3 de las aclaraciones queda en 94 % en los dos
+casos (16 de 17 antes, 15 de 16 después).
 
 ### Guardrails (`src/guardrails.py`)
 Reglas fijas antes del modelo, porque estos casos son patrones exactos que no necesitan entrenamiento: entrada vacía o
@@ -245,9 +257,12 @@ Después se vuelve a ejecutar el notebook (Restart y Run All) para actualizar la
 ## Evaluación y análisis de errores
 
 ### Validación cruzada
-El modelo falla 84 de 627 ejemplos. Las confusiones se concentran en intenciones que comparten vocabulario:
-`contacto_horarios` y `ubicacion_transporte` ("dirección de la universidad"), `biblioteca_actividades` y
-`contacto_horarios` ("clubes de la universidad") y `reinscripcion` y `servicios_escolares` (trámites en el SII). Las matrices de confusión de los cinco modelos están en el notebook.
+El modelo falla 149 de 1022 ejemplos. Las confusiones se concentran en intenciones que comparten vocabulario. Los 5 pares
+más confundidos suman 44 errores (30 % del total): `contacto_horarios` y `ubicacion_transporte` (12 errores, "dirección
+de la universidad"), `admision` y `contacto_horarios` (9), `contacto_horarios` y `oferta_educativa` (8),
+`biblioteca_actividades` y `contacto_horarios` (8, "clubes de la universidad") y `oferta_educativa` y
+`orientacion_vocacional` (7). Las intenciones con menor F1 son `ubicacion_transporte` (0.71), `orientacion_vocacional`
+(0.75) y `contacto_horarios` (0.77); `contacto_horarios` aparece en 4 de los 5 pares. Las matrices de confusión de los cinco modelos están en el notebook.
 
 ### Conjuntos de prueba (ninguno se usa para entrenar)
 
@@ -258,8 +273,9 @@ El modelo falla 84 de 627 ejemplos. Las confusiones se concentran en intenciones
 | `data/prueba_estres.csv` | **conjunto de desarrollo**: se usó para encontrar fallas y ajustar los guardrails, por eso sus resultados posteriores son optimistas | 120 |
 | `data/prueba_usuarios.csv` | consultas de prueba internas tomadas del registro de la app, etiquetadas a mano | 67 |
 | `data/prueba_informes.csv` | preguntas de informes por tipo (directa, sinónimo, compuesta, hueco…), con el fragmento esperado | 124 |
+| `data/prueba_ciega.csv` | preguntas escritas aparte, marcadas por tipo: 43 `ciega` (no se miraron contra el corpus ni se usaron para ajustar) y 17 `usada_en_ajuste` (aparecen después en el corpus, los fragmentos, las pruebas o la configuración del repo); ver "Evaluación ciega" | 60 |
 
-Las cuatro pruebas se corren con el chatbot completo (guardrails, modelo, umbrales y recuperador):
+Las cuatro primeras pruebas se corren con el chatbot completo (guardrails, modelo, umbrales y recuperador):
 
 ```bash
 python scripts/evaluar_prueba.py data/prueba_adversarial.csv
@@ -268,22 +284,22 @@ python scripts/evaluar_prueba.py data/prueba_usuarios.csv
 python scripts/evaluar_prueba.py data/prueba_informes.csv
 ```
 
-Medido el 1 de diciembre con el modelo actual (931 frases) y los umbrales de `models/config.json` (0.61, 0.33 y
+Medido el 1 de diciembre con el modelo actual (1022 frases) y los umbrales de `models/config.json` (0.61, 0.33 y
 `umbral_fragmento` 0.37):
 
 | Métrica | Prueba adversarial | Consultas del registro | Informes | Estrés (desarrollo) |
 |---|---|---|---|---|
 | Guardrails que rechazaron | 4 de 4 | 3 de 3 | (no tiene) | 10 de 10 |
-| Válidas con respuesta directa | 52 % (15 de 29), 100 % correctas | 78 % (45 de 58), 100 % correctas | 80 % (96 de 120), 100 % correctas | 75 % (64 de 85), 94 % correctas (60) |
-| Válidas con "¿Quisiste decir…?" | 31 %, correcta en el top-3 el 100 % | 17 %, correcta en el top-3 el 100 % | 15 %, correcta en el top-3 el 94 % | 18 %, correcta en el top-3 el 93 % |
-| Válidas en fallback (de ellas, por tema) | 17 % (5 de 5) | 5 % (1 de 3) | 5 % (3 de 6) | 7 % (3 de 6) |
-| Ajenas rechazadas / con aclaración / respondidas directo | 6 / 2 / 0 de 8 | 6 / 0 / 0 de 6 | 3 / 1 / 0 de 4 | 18 / 6 / 1 de 25 |
-| Ajenas con fallback por tema | 0 | 2 | 0 | 0 |
-| Fragmento correcto en directas | — | — | 70 de 71 | — |
+| Válidas con respuesta directa | 52 % (15 de 29), 100 % correctas | 79 % (46 de 58), 100 % correctas | 82 % (98 de 120), 100 % correctas | 74 % (63 de 85), 94 % correctas (59) |
+| Válidas con "¿Quisiste decir…?" | 31 %, correcta en el top-3 el 100 % | 17 %, correcta en el top-3 el 100 % | 13 %, correcta en el top-3 el 94 % | 19 %, correcta en el top-3 el 94 % |
+| Válidas en fallback (de ellas, por tema) | 17 % (5 de 5) | 3 % (1 de 2) | 5 % (4 de 6) | 7 % (3 de 6) |
+| Ajenas rechazadas / con aclaración / respondidas directo | 6 / 2 / 0 de 8 | 5 / 0 / 1 de 6 | 4 / 0 / 0 de 4 | 17 / 7 / 1 de 25 |
+| Ajenas con fallback por tema | 0 | 1 | 0 | 0 |
+| Fragmento correcto en directas | — | — | 71 de 72 | — |
 
-En `fuera_de_alcance.csv` (48): 9 las rechazan los guardrails, 10 van a "¿Quisiste decir…?", 29 al fallback genérico,
-0 al fallback por tema y 0 se responden directo. En las 15 filas tipo "hueco" de informes, 6 terminan en respuesta
-oficial, 2 en fallback por tema y 7 en "¿Quisiste decir…?" (53 % útiles); ver limitaciones.
+En `fuera_de_alcance.csv` (48): 9 las rechazan los guardrails, 11 van a "¿Quisiste decir…?", 28 al fallback genérico,
+0 al fallback por tema y 0 se responden directo. En las 15 filas tipo "hueco" de informes, 7 terminan en respuesta
+oficial, 3 en fallback por tema y 5 en "¿Quisiste decir…?" (67 % útiles); ver limitaciones.
 
 Con preguntas difíciles, el comportamiento con las válidas se sostiene: cuando responde directo, acierta, y cuando
 duda, la opción correcta casi siempre está entre las tres que ofrece. La regla de educación básica de los guardrails se
@@ -300,6 +316,34 @@ costos de la UPQ. Con ella, en la prueba de estrés las ajenas rechazadas subier
 bajaron de 3 a 2. La regla también deja fuera 2 preguntas de calibración (predial y licencia de manejo), por eso
 `umbral_bajo` pasó de 0.34 a 0.33; con cualquiera de los dos, las tres pruebas dan las mismas cifras.
 
+### Evaluación ciega
+
+```bash
+python scripts/evaluar_prueba.py data/prueba_ciega.csv
+```
+
+`data/prueba_ciega.csv` tiene 60 preguntas con la columna `tipo`. Se evalúan **por separado**, sin mezclarlas en un solo
+porcentaje, porque no dicen lo mismo (el script se corrió con cada tipo por aparte; medido el 1 de diciembre con el modelo
+de 1022 frases y los umbrales vigentes; `evaluar_prueba.py` no separa por `tipo`, así que se corrió sobre dos CSV filtrados por esa columna):
+
+| Métrica | 43 **ciegas** (resultado honesto) | 17 **usadas en ajuste** (resultado optimista) |
+|---|---|---|
+| Preguntas | 43 (42 válidas y 1 ajena) | 17 (todas válidas) |
+| Válidas con respuesta directa | 43 % (18 de 42), **94 %** correctas (17 de 18) | 76 % (13 de 17), 85 % correctas (11 de 13) |
+| Válidas con "¿Quisiste decir…?" | 31 % (13), correcta en el top-3 el 85 % (11 de 13) | 12 % (2), correcta en el top-3 el 100 % (2 de 2) |
+| Válidas en fallback (de ellas, por tema) | 26 % (11), 9 por tema | 12 % (2), 1 por tema |
+| Ajenas rechazadas / con aclaración / respondidas directo | 1 / 0 / 0 de 1 | (no tiene) |
+
+Cómo leerlo:
+
+- **El resultado honesto es el de las 43 ciegas:** solo 4 de cada 10 válidas se responden directo, y 1 de las 18 directas
+  falla ("tienen whatsapp" se contesta como oferta educativa con confianza 0.61). Las demás caen en aclaración o en
+  fallback, sobre todo con datos que el corpus no tiene (ver limitaciones).
+- **Las 17 usadas en ajuste salen más favorecidas en cuántas se responden directo** (76 % contra 43 %), porque sus temas
+  aparecen después en el corpus, los fragmentos, las pruebas o la configuración. En el acierto de las directas no salen mejor (85 % contra 94 %), pero
+  son 13 contra 18 preguntas y la diferencia son 2 errores contra 1 ("hay enfermería" y "qué es la modalidad mixta y
+  cuánto cuesta"); con tan pocas no se puede concluir nada. No se deben citar como evidencia de generalización.
+
 ### Nota de honestidad sobre las cifras
 
 Las cifras de este README son reales, pero algunas son optimistas por cómo se obtuvieron:
@@ -315,8 +359,8 @@ Las cifras de este README son reales, pero algunas son optimistas por cómo se o
 - **Frases repetidas:** 4 saludos y despedidas de la prueba de estrés ("buenas tardes", "bye", "nos vemos luego",
   "grax") también están en el corpus; son frases sociales y no cambian las cifras de las intenciones de la UPQ.
 
-La evidencia más honesta son los conjuntos que nunca se usaron para entrenar ni para ajustar: la prueba adversarial y
-las consultas reales de usuarios.
+La evidencia más honesta son los conjuntos que nunca se usaron para entrenar ni para ajustar: la prueba adversarial, las
+consultas reales de usuarios y, sobre todo, las 43 preguntas ciegas de `prueba_ciega.csv`.
 
 ## Limitaciones y trabajo futuro
 
@@ -325,29 +369,43 @@ las consultas reales de usuarios.
   comunes se rechazan con una regla, pero otros se siguen colando (por ejemplo, la constancia de situación fiscal o la
   biblioteca municipal). Trabajo futuro: entrenar una clase explícita `fuera_de_alcance` con ejemplos
   independientes de los de calibración.
-- **Calibración optimista:** las 40 preguntas ajenas que llegan al modelo sirven para elegir el umbral y también para
-  medirlo; el 78 % de rechazo es una estimación optimista.
+- **Calibración optimista:** las 39 preguntas ajenas que llegan al modelo sirven para elegir el umbral y también para
+  medirlo; el 72 % de rechazo (con los umbrales vigentes) es una estimación optimista.
+- **Umbrales sin recalibrar:** 0.61, 0.33 y 0.37 se calibraron con un corpus anterior. Con las 1022 frases, el script
+  daría 0.59 y 0.37, y `umbral_fragmento` quedaría en `null` porque con 0.37 el acierto de intención es 87.5 % y no
+  llega al 95 % que pide el criterio (ver "Estado de la calibración"). Recalibrar es trabajo pendiente y requiere volver
+  a medir todos los sets.
 - **Frases muy cortas:** con una o dos palabras ("gym", "propedéutico") hay pocos n-gramas y la confianza es baja; esas
   preguntas suelen ir al fallback.
 - **Reglas finitas:** los guardrails se basan en listas de palabras y patrones; una grosería o una institución que no
   esté en la lista pasa al modelo. Lo mismo con los precios ajenos: "cuánto cuesta el uniforme" pasa porque "uni" es
   raíz de la lista blanca, y "cuánto cuesta un uniforme de fútbol" también.
 - **Huecos que se quedan en "¿Quisiste decir…?":** el fallback por tema solo actúa con confianza baja. De las 15
-  preguntas tipo "hueco" de informes, 7 tienen confianza media (por ejemplo, "cuántos alumnos aceptan" o "horario de
+  preguntas tipo "hueco" de informes, 5 tienen confianza media (por ejemplo, "cuántos alumnos aceptan" o "horario de
   servicios escolares") y siguen mostrando la aclaración con 3 botones, no la página y el contacto del tema.
-- **Respuesta con fragmento en confianza media:** S sale de pocos casos (28 frases, una con la intención equivocada) y
+- **Preguntas sin respuesta directa (trabajo futuro, sin entrenar con ellas):** las 43 ciegas encontraron datos que el
+  asistente aún no tiene y que quedan como trabajo futuro: **descuento por hermanos** ("hay descuento por hermanos" cae
+  en fallback), **turnos** ("cuántos turnos hay"), **revalidación de materias** ("puedo revalidar materias de otra
+  universidad"), **WhatsApp** ("tienen whatsapp" se responde con confianza 0.61 como oferta educativa, una respuesta
+  directa equivocada) y **sueldos de egresados** ("cuánto gana un ingeniero mecatrónico" va a "¿Quisiste decir…?").
+  Agregarlas requiere fuentes oficiales y, para medir la mejora, preguntas ciegas nuevas; no se agregaron al corpus
+  para no contaminar la evaluación.
+- **Respuesta con fragmento en confianza media:** S sale de pocos casos (32 frases, 4 con la intención equivocada) y
   solo mide el acierto de intención, no el del fragmento (el corpus no dice qué fragmento espera cada frase). Un
-  fragmento puede parecerse por las palabras y no contestar justo lo que se pregunta. De las dos preguntas de prueba
-  que ganaron respuesta, "hay curso propedéutico" queda justo en el límite (0.370).
+  fragmento puede parecerse por las palabras y no contestar justo lo que se pregunta. De las tres preguntas de prueba
+  que ganaron respuesta, "hay curso propedéutico" queda justo en el límite (0.371).
 - **Fallback por tema por palabras:** si una pregunta nombra dos temas con el mismo número de palabras, gana el primero
   del archivo ("kárdex" y "clases de alemán" empatan y gana carreras). Un tema ajeno con una palabra de la lista
   también lo activa; por eso se dejaron fuera palabras ambiguas como "abre", "hora", "examen" o "título".
 - **"Cuántos alumnos" en el registro:** las dos preguntas de `prueba_usuarios.csv` sobre cuántos alumnos tiene la UPQ
   están etiquetadas como ajenas porque, cuando se etiquetaron, el dato no estaba en las fuentes. Con F150 (DataMéxico
-  2022) y la palabra "alumnos" del fallback por tema, ahora reciben el fallback de contacto y horarios; por eso ese set
-  marca 2 ajenas con fallback por tema. La etiqueta no se cambió, porque los sets solo se usan para medir.
-- **Cifras de `prueba_informes` optimistas:** las cifras de prueba_informes son optimistas porque el corpus se ajustó
-  viéndolas (variantes y fragmentos agregados para los huecos que ese set encontró).
+  2022), una ("cuántos alumnos ha tenido la universidad") ahora se responde directo (confianza 0.66, `contacto_horarios`)
+  y la otra recibe el fallback por tema de contacto y horarios; por eso ese set marca 1 ajena respondida directo y 1
+  con fallback por tema. La etiqueta no se cambió, porque los sets solo se usan para medir.
+- **Cifras de `prueba_informes` y de las 17 `usada_en_ajuste` optimistas:** el corpus y los fragmentos se ajustaron
+  viendo `prueba_informes` (variantes y fragmentos agregados para los huecos que ese set encontró), y lo mismo pasó con las
+  17 preguntas de `prueba_ciega.csv` marcadas `usada_en_ajuste`; por eso su porcentaje de respuestas directas es más alto
+  (82 % y 76 %, contra 43 % en las 43 ciegas) y no se debe leer como el rendimiento con preguntas nuevas.
 - **Datos sin fuente oficial legible:** horarios de Servicios Estudiantiles, caja y biblioteca, seguro facultativo y
   temario del examen de admisión (ver `docs/INVENTARIO_FUENTES.md`, sección 4). Esas preguntas terminan en
   aclaración, en fallback o en una respuesta general sin el dato pedido (por ejemplo, "a qué hora abre la upq" da el
@@ -355,8 +413,8 @@ las consultas reales de usuarios.
 - **Detección de idioma por palabras:** el guardrail de idioma cuenta palabras funcionales de inglés, francés, alemán y
   portugués; una pregunta en otro idioma con una sola palabra reconocible, o que mezcle palabras funcionales del
   español, pasa al modelo.
-- **Sin seguimiento de carrera:** "y cuántas materias tiene" después de hablar de una carrera no recuerda la carrera;
-  hay que nombrarla en cada pregunta.
+- **Seguimiento de carrera limitado:** la conversación recuerda la última carrera nombrada, pero solo la usa si la
+  intención es `oferta_educativa` o `estadias`; en las demás (por ejemplo, costos) hay que nombrarla en cada pregunta.
 - **Datos con vigencia:** algunas respuestas dependen de convocatorias o calendarios con fecha; hay que actualizarlas
   cuando la UPQ publique nuevas versiones (`docs/INVENTARIO_FUENTES.md` indica la vigencia de cada fuente).
 - **Sin retroalimentación del usuario:** la interfaz no pide calificar respuestas; los fallbacks y aclaraciones
@@ -393,6 +451,18 @@ La interfaz (`app.py`, Streamlit) sigue la identidad visual de [upq.mx](https://
 | "¿Quisiste decir…?" | Modo oscuro (herramienta de calendario) | Respuesta con imagen oficial |
 |---|---|---|
 | ![Aclaración](docs/capturas/interfaz_aclaracion.png) | ![Modo oscuro](docs/capturas/interfaz_oscuro.png) | ![Respuesta con imagen](docs/capturas/interfaz_imagen.png) |
+
+**Capturas pendientes de reponer** (se guardan en `docs/capturas/` con exactamente estos nombres, para que los enlaces
+de arriba no cambien):
+
+| Archivo | Qué debe mostrar |
+|---|---|
+| `docs/capturas/interfaz_inicio.png` | Pantalla de inicio: mascota, tarjetas por tema y preguntas sugeridas |
+| `docs/capturas/interfaz_respuesta.png` | Respuesta con imagen del fragmento, fuente oficial y vigencia |
+| `docs/capturas/interfaz_movil.png` | Vista en celular, con una respuesta de la herramienta de contacto |
+| `docs/capturas/interfaz_aclaracion.png` | "¿Quisiste decir…?" con los 3 botones |
+| `docs/capturas/interfaz_oscuro.png` | Modo oscuro, con una respuesta de la herramienta de calendario |
+| `docs/capturas/interfaz_imagen.png` | Respuesta con imagen oficial |
 
 Detalles de uso que se probaron a mano (Windows, Chrome y celular):
 
@@ -480,6 +550,7 @@ data/prueba_adversarial.csv  prueba final (no se usa para entrenar)
 data/prueba_estres.csv       conjunto de desarrollo para encontrar fallas
 data/prueba_usuarios.csv     consultas de prueba del registro, etiquetadas a mano
 data/prueba_informes.csv     preguntas de informes por tipo, con el fragmento esperado
+data/prueba_ciega.csv        60 preguntas por tipo (43 ciegas y 17 usadas en ajuste), solo para medir
 models/                      modelo.pkl, vectorizador.pkl, config.json (umbrales)
 notebooks/                   ciclo de vida del modelo (comparativa, matrices y análisis de errores)
 src/                         preprocesamiento, entrenamiento, router, guardrails, recuperador, cache,
@@ -497,10 +568,10 @@ assets/                      estilos (normal y oscuro), logo, mascotas, íconos 
 
 | Requisito de la tarea | Dónde está |
 |---|---|
-| Corpus CSV (≥10-15 intenciones, ≥20 variantes) | `data/corpus_upq.csv`: 19 intenciones, 627 frases (20 a 58 por intención), columnas `texto,intencion,respuesta,fuente` |
+| Corpus CSV (≥10-15 intenciones, ≥20 variantes) | `data/corpus_upq.csv`: 19 intenciones, 1022 frases (22 a 112 por intención), columnas `texto,intencion,respuesta,fuente` |
 | Vectorización TF-IDF | `src/entrenamiento.py`, `models/vectorizador.pkl` |
 | ≥2 algoritmos con mismo procedimiento, F1 y matriz de confusión | `notebooks/ciclo_de_vida_modelo.ipynb`: 5 modelos, mismos folds, F1 macro ± desviación y matrices |
-| Evaluación de rendimiento | notebook, `docs/curva_umbral.png`, `scripts/evaluar_prueba.py` con la prueba adversarial |
+| Evaluación de rendimiento | notebook, `docs/curva_umbral.png`, `scripts/evaluar_prueba.py` con la prueba adversarial y la evaluación ciega |
 | Interfaz de chat con fallback por umbral | `app.py`, `src/chatbot.py`, `models/config.json` |
 | `requirements.txt` y README paso a paso | este archivo y `requirements.txt` (versiones fijas, probadas desde un clon limpio) |
 | Modelos entrenados | `models/modelo.pkl`, `models/vectorizador.pkl` |
@@ -576,7 +647,7 @@ En la defensa, **cada quien explica también la parte de los demás**.
 **Bloque B (Fernanda):** `servicio_social`, `titulacion`, `ingles_idiomas`, `movilidad_intercambio`,
 `servicios_escolares`, `ubicacion_transporte`, `contacto_horarios`, `biblioteca_actividades`.
 
-Entre 20 y 58 variantes por intención, con estilos distintos: formal, coloquial, con y sin acentos, con faltas
+Entre 22 y 112 variantes por intención, con estilos distintos: formal, coloquial, con y sin acentos, con faltas
 comunes. Toda intención lleva `fuente` oficial; no se inventan costos ni fechas.
 
 ## Flujo de Git
