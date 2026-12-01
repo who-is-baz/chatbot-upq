@@ -165,5 +165,275 @@
     "¿Cuál es el teléfono de la UPQ?",
     "¿Qué deportes hay?",
     "¿Qué carrera me recomiendas?"
+  ],
+  "catalogo_temas": [
+    {
+      "tema": "Admisión",
+      "icono": ":material/how_to_reg:",
+      "intenciones": [
+        "admision"
+      ],
+      "subtemas": {
+        "Proceso de admisión": [
+          "¿Cuál es el proceso de admisión?",
+          "¿Puedo entrar si no he terminado la prepa?"
+        ],
+        "Fechas y exámenes": [
+          "¿Cuáles son las fechas del examen de admisión?"
+        ],
+        "Ya me admitieron": [
+          "Ya quedé, ¿qué sigue para inscribirme?"
+        ],
+        "Otros procesos": [
+          "¿Hay un segundo proceso de admisión?",
+          "¿Cómo es la admisión a la maestría?",
+          "¿Cuál es el promedio mínimo para entrar?"
+        ]
+      }
+    },
+    {
+      "tema": "Carreras",
+      "icono": ":material/school:",
+      "intenciones": [
+        "oferta_educativa"
+      ],
+      "subtemas": {
+        "Oferta": [
+          "¿Qué carreras ofrece la UPQ?",
+          "¿Cuánto dura la carrera?",
+          "¿Qué es el TSU?"
+        ],
+        "Ingenierías": [
+          "¿De qué trata ITIID?",
+          "¿De qué trata IDIA?",
+          "¿De qué trata Mecatrónica?",
+          "¿De qué trata Tecnología Automotriz?",
+          "¿De qué trata Manufactura Avanzada?"
+        ],
+        "Licenciaturas": [
+          "¿De qué trata la Licenciatura en Administración?",
+          "¿De qué trata Comercio Internacional y Aduanas?"
+        ],
+        "Modalidades y posgrados": [
+          "¿Cómo es la modalidad mixta?",
+          "¿Qué es la formación dual?",
+          "¿Qué maestrías hay?"
+        ]
+      }
+    },
+    {
+      "tema": "Becas",
+      "icono": ":material/workspace_premium:",
+      "intenciones": [
+        "becas"
+      ],
+      "subtemas": {
+        "Tipos de beca": [
+          "¿Qué tipos de becas hay?",
+          "¿Cuánto descuenta la beca?"
+        ],
+        "Solicitud": [
+          "¿Cuándo se solicitan las becas?",
+          "¿Dónde veo los resultados de la beca?"
+        ]
+      }
+    },
+    {
+      "tema": "Costos y pagos",
+      "icono": ":material/payments:",
+      "intenciones": [
+        "costos_pagos"
+      ],
+      "subtemas": {
+        "Cuotas": [
+          "¿Cuánto cuesta la inscripción?",
+          "¿Cuánto cuesta la reinscripción?",
+          "¿Cuánto cuesta el examen de admisión?"
+        ],
+        "Documentos": [
+          "¿Cuánto cuesta el kárdex?",
+          "¿Cuánto cuesta la reposición de credencial?"
+        ],
+        "Cómo pagar": [
+          "¿Cómo y dónde pago?",
+          "Mi pago no aparece, ¿qué hago?",
+          "¿Cómo pido factura?",
+          "¿Puedo pagar la reinscripción en parcialidades?"
+        ]
+      }
+    },
+    {
+      "tema": "Reinscripción y bajas",
+      "icono": ":material/event_repeat:",
+      "intenciones": [
+        "reinscripcion"
+      ],
+      "subtemas": {
+        "Reinscripción": [
+          "¿Cómo me reinscribo?",
+          "¿Qué pasa si no me reinscribo a tiempo?"
+        ],
+        "Materias y calificaciones": [
+          "¿Qué pasa si repruebo una materia?",
+          "¿Qué significa NC?"
+        ],
+        "Bajas y cambios": [
+          "¿Cómo me doy de baja temporal?",
+          "¿Cómo me cambio de carrera?"
+        ]
+      }
+    },
+    {
+      "tema": "Calendario",
+      "icono": ":material/calendar_month:",
+      "intenciones": [
+        "calendario_escolar"
+      ],
+      "subtemas": {
+        "Clases": [
+          "¿Cuándo empiezan las clases?",
+          "¿Cuándo termina el cuatrimestre?"
+        ],
+        "Vacaciones y días libres": [
+          "¿Cuándo son las próximas vacaciones?",
+          "¿Qué días no hay clases?"
+        ],
+        "Evaluaciones": [
+          "¿Cuándo son los exámenes parciales?",
+          "¿Cuándo se entregan calificaciones finales?"
+        ]
+      }
+    },
+    {
+      "tema": "Trámites escolares",
+      "icono": ":material/description:",
+      "intenciones": [
+        "servicios_escolares"
+      ],
+      "subtemas": {
+        "Documentos": [
+          "¿Cómo saco una constancia de estudios?",
+          "¿Cómo saco mi kárdex?",
+          "¿Cómo repongo mi credencial?"
+        ],
+        "SII y correo": [
+          "¿Qué es el SII?",
+          "Olvidé mi contraseña del SII"
+        ],
+        "Estacionamiento": [
+          "¿Cómo saco el tarjetón del estacionamiento?"
+        ]
+      }
+    },
+    {
+      "tema": "Estadías y servicio social",
+      "icono": ":material/work:",
+      "intenciones": [
+        "estadias",
+        "servicio_social"
+      ],
+      "subtemas": {
+        "Estadías": [
+          "¿Qué son las estadías?",
+          "¿Cómo me registro a la estadía?",
+          "¿Cómo pido la carta de presentación para la empresa?",
+          "¿Quién es el coordinador de estadías de mi carrera?"
+        ],
+        "Servicio social": [
+          "¿Cuántas horas de servicio social son?",
+          "¿Cómo libero mi servicio social?"
+        ]
+      }
+    },
+    {
+      "tema": "Titulación",
+      "icono": ":material/military_tech:",
+      "intenciones": [
+        "titulacion"
+      ],
+      "subtemas": {
+        "Requisitos y costo": [
+          "¿Qué necesito para titularme?",
+          "¿Cuánto cuesta titularme?"
+        ],
+        "Proceso": [
+          "¿Cuál es el proceso de titulación?",
+          "¿Cuánto cuesta la ceremonia de graduación?"
+        ]
+      }
+    },
+    {
+      "tema": "Inglés y movilidad",
+      "icono": ":material/translate:",
+      "intenciones": [
+        "ingles_idiomas",
+        "movilidad_intercambio"
+      ],
+      "subtemas": {
+        "Inglés": [
+          "¿Cuántos niveles de inglés hay en la carrera?",
+          "¿Hay examen de reubicación de inglés?",
+          "¿Hay clases de alemán?"
+        ],
+        "Movilidad": [
+          "¿Qué tipos de movilidad hay?",
+          "¿Hay becas para movilidad internacional?",
+          "¿A qué países puedo ir de intercambio?"
+        ]
+      }
+    },
+    {
+      "tema": "Transporte y ubicación",
+      "icono": ":material/directions_bus:",
+      "intenciones": [
+        "ubicacion_transporte"
+      ],
+      "subtemas": {
+        "Ubicación": [
+          "¿Dónde está la UPQ?"
+        ],
+        "Transporte escolar": [
+          "¿Hay transporte escolar?",
+          "¿Cuánto cuesta el transporte?"
+        ],
+        "Rutas": [
+          "¿Por dónde pasa la ruta 1?",
+          "¿El transporte pasa por Pedro Escobedo?",
+          "¿El transporte pasa por Candiles?",
+          "¿Por dónde pasa la ruta 4?",
+          "¿El transporte pasa por Pie de la Cuesta?",
+          "¿Por dónde pasa la ruta 6?"
+        ]
+      }
+    },
+    {
+      "tema": "La UPQ y contacto",
+      "icono": ":material/apartment:",
+      "intenciones": [
+        "contacto_horarios",
+        "biblioteca_actividades"
+      ],
+      "subtemas": {
+        "Contacto": [
+          "¿Cuál es el teléfono de la UPQ?",
+          "¿Cuál es el correo de servicios escolares?",
+          "¿Cuáles son las redes sociales de la UPQ?"
+        ],
+        "Sobre la UPQ": [
+          "¿Qué es la UPQ?",
+          "¿En qué año se fundó la UPQ?",
+          "¿Cuál es la misión de la UPQ?",
+          "¿Quién es la rectora de la UPQ?",
+          "¿Cuántos estudiantes tiene la UPQ?",
+          "¿Cuáles son las mascotas de la UPQ?"
+        ],
+        "Vida universitaria": [
+          "¿Qué deportes hay?",
+          "¿Hay biblioteca?",
+          "¿Hay cafetería?",
+          "¿Hay bolsa de trabajo?"
+        ]
+      }
+    }
   ]
 }

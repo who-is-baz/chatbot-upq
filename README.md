@@ -28,7 +28,7 @@ Plataforma de asistencia informativa para la Universidad Politécnica de Querét
 | Consultas de prueba del registro (67 preguntas, no usadas para entrenar) | **78 %** de las válidas con respuesta directa, **100 %** correctas; guardrails 3 de 3; 0 ajenas respondidas directo |
 | Preguntas de informes (124 preguntas, no usadas para entrenar) | **80 %** de las válidas con respuesta directa, **100 %** correctas; fragmento correcto en 70 de 71; 0 ajenas respondidas directo |
 | Preguntas ajenas con fallback por tema | **0** de 48 en `fuera_de_alcance.csv`; en los 4 sets, 2 (las dos de "cuántos alumnos" del registro, ver limitaciones) |
-| Pruebas automáticas | **501** pruebas con pytest (`python -m pytest`) |
+| Pruebas automáticas | **592** pruebas con pytest (`python -m pytest`) |
 
 ## Qué lo hace más que un chatbot
 
@@ -355,7 +355,8 @@ La interfaz (`app.py`, Streamlit) sigue la identidad visual de [upq.mx](https://
 - **Tipografías** de Google Fonts: Nunito Sans (la misma del sitio) para el texto y Barlow Condensed
   ExtraBold itálica para los títulos.
 - **Sin sidebar:** una barra superior azul fija con el logo y cuatro opciones: **Nueva conversación** (borra la
-  conversación y vuelve al inicio), **Temas** (las 6 categorías, también durante la conversación), **Contacto**
+  conversación y vuelve al inicio), **Temas** (12 temas que se despliegan en subtemas con preguntas; al tocar una se manda al chat, y todas se
+  responden directo en su tema, lo comprueba `tests/test_catalogo_temas.py`), **Contacto**
   (dirección, teléfono, enlaces oficiales y redes) y **Ajustes** (mascota Polo o Poli, tamaño del texto y modo
   oscuro). En pantallas angostas las opciones muestran solo su ícono.
 - **Inicio:** la mascota saluda en un globo y al lado hay **tarjetas por tema** (Admisión, Carreras, Becas, Trámites
