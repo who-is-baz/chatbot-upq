@@ -489,17 +489,20 @@ assets/                      estilos (normal y oscuro), logo, mascotas, íconos 
 
 ## Contrato entre módulos
 
-`ChatbotUPQ.responder(texto) -> dict` con: `intencion`, `confianza`, `respuesta`, `fuente`, `es_fallback`, `top3`,
-`origen` (`guardrail` | `cache` | `modelo` | `modelo+fragmento` | `fallback`), `nivel` (`respuesta` | `aclaracion` | `fallback`),
-`fragmento`, `herramienta`, `sugerencias`, `contexto_usado`, `fallback_tema` (la intención del fallback por tema, o
-`None`) y `latencia_ms`.
+`ChatbotUPQ.responder(texto, contexto=None, carrera=None) -> dict` con: `intencion`, `confianza`, `respuesta`, `fuente`,
+`es_fallback`, `top3`, `origen` (`guardrail` | `cache` | `modelo` | `modelo+fragmento` | `fallback`), `nivel` (`respuesta` |
+`aclaracion` | `fallback`), `fragmento` (con la `intencion` del fragmento), `herramienta`, `sugerencias`, `contexto_usado`,
+`fallback_tema` (la intención del fallback por tema, o `None`), `carrera_usada` (el alias de la carrera de la conversación
+con que se buscó, o `None`) y `latencia_ms`. `carrera` es la última carrera que nombró el usuario: solo se usa si la
+pregunta no nombra otra y la intención es `oferta_educativa` o `estadias` ("y sus estadías" después de "de qué trata
+meca"); la respuesta empieza con "Sobre <carrera>:".
 
 | Módulo | Función pública |
 |---|---|
 | `preprocesamiento` | `limpiar_texto(texto) -> str` |
 | `router` | `predecir(texto_limpio) -> {"intencion", "confianza", "top3"}` |
 | `guardrails` | `validar_entrada(texto) -> (ok, texto, motivo)` · `validar_salida(respuesta) -> bool` |
-| `recuperador` | `buscar(texto, intencion, k=1) -> list[Fragmento]` |
+| `recuperador` | `buscar(texto, intencion, k=1, carrera=None) -> list[Fragmento]` · `carreras_pedidas(texto) -> set[str]` |
 | `cache` | `Cache.get(clave)` · `Cache.set(clave, valor)` |
 | `herramientas` | `ejecutar(nombre, **args) -> str` |
 | `registro` | `registrar(evento: dict)` (sin datos personales) |

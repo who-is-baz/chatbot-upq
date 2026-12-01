@@ -41,3 +41,9 @@ def test_guarda_el_nivel_de_la_respuesta(tmp_path):
     ruta = tmp_path / "consultas.jsonl"
     registrar({"texto": "becas", "intencion": "becas", "confianza": 0.4, "nivel": "aclaracion"}, ruta)
     assert leer(ruta)[0]["nivel"] == "aclaracion"
+
+
+def test_guarda_la_carrera_usada(tmp_path):
+    ruta = tmp_path / "consultas.jsonl"
+    registrar({"texto": "y sus estadías", "carrera_usada": "meca"}, ruta)
+    assert leer(ruta)[0]["carrera_usada"] == "meca"

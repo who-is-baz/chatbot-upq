@@ -8,6 +8,7 @@ from pathlib import Path
 import streamlit as st
 
 from src.chatbot import NIVEL_ACLARACION, NIVEL_FALLBACK, ChatbotUPQ
+from src.recuperador import carreras_pedidas
 from src.sugeridas import siguiente_tanda
 
 RAIZ = Path(__file__).resolve().parent
@@ -98,6 +99,8 @@ estado.setdefault("pendiente", None)  # pregunta o intención por responder en e
 # Memoria corta: intención de la última respuesta. Vive en la sesión de cada usuario, no en el bot
 # (el bot es compartido por todas las sesiones con st.cache_resource).
 estado.setdefault("ultima_intencion", None)
+# Última carrera que nombró el usuario (alias principal, p. ej. "meca"), para "y sus estadías" o "y en tercero".
+estado.setdefault("ultima_carrera", None)
 estado.setdefault("sugerencia", None)    # pregunta relacionada que se muestra en gris en la barra
 estado.setdefault("mascota", "polo")      # mascota que da la cara: "polo" o "poli"
 # Preguntas sugeridas: 5 a la vez; "Otras preguntas" no repite hasta haber mostrado todas.
@@ -119,7 +122,7 @@ with st.container(key="barra", horizontal=True, vertical_alignment="center", gap
     if st.button("Nueva conversación", key="nueva_conversacion", icon=":material/add:", type="tertiary",
                  help="Borra la conversación y vuelve al inicio"):
         estado.mensajes, estado.pendiente, estado.ultima_intencion = [], None, None
-        estado.sugerencia = None
+        estado.ultima_carrera, estado.sugerencia = None, None
         st.rerun()
     with st.popover("Temas", icon=":material/category:", type="tertiary", key="menu_temas"):
         for intencion, icono, corto, _ in TEMAS:
@@ -301,12 +304,19 @@ if estado.pendiente:
         resultado = bot.responder_intencion(pendiente["intencion"], pendiente["texto"])
         estado.mensajes.append({"rol": "usuario", "texto": bot.etiqueta(pendiente["intencion"])})
     else:
-        resultado = bot.responder(pendiente["texto"], contexto=estado.ultima_intencion)
+        resultado = bot.responder(pendiente["texto"], contexto=estado.ultima_intencion,
+                                  carrera=estado.ultima_carrera)
         estado.mensajes.append({"rol": "usuario", "texto": pendiente["texto"]})
+        # Una carrera nombrada pasa a ser la de la conversación; si nombra dos o más, ya no hay una sola.
+        carreras = carreras_pedidas(pendiente["texto"])
+        if carreras:
+            estado.ultima_carrera = next(iter(carreras)) if len(carreras) == 1 else None
     estado.mensajes.append({"rol": "asistente", "texto": resultado["respuesta"],
                             "resultado": resultado, "pregunta": pendiente["texto"]})
     if resultado["nivel"] == "respuesta" and resultado["origen"] in ("modelo", "modelo+fragmento", "cache"):
-        estado.ultima_intencion = resultado["intencion"]
+        # El tema es el del fragmento si lo hay: "y sus estadías" de meca da F042, de oferta_educativa, aunque
+        # el router dijera estadias; así "y la de administración" sigue en carreras.
+        estado.ultima_intencion = (resultado["fragmento"] or {}).get("intencion") or resultado["intencion"]
     textos_usuario = [m["texto"] for m in estado.mensajes if m["rol"] == "usuario"]
     estado.sugerencia = bot.sugerencia_relacionada(textos_usuario, resultado["top3"])
     st.rerun()

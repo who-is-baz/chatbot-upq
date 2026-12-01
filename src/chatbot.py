@@ -29,6 +29,25 @@ ORIGEN_MODELO_FRAGMENTO = "modelo+fragmento"  # confianza media, pero con un fra
 NIVEL_RESPUESTA, NIVEL_ACLARACION, NIVEL_FALLBACK = "respuesta", "aclaracion", "fallback"
 INTENCIONES_SOCIALES = {"saludo", "despedida", "agradecimiento"}
 MAX_PALABRAS_SEGUIMIENTO = 5  # memoria corta: solo preguntas de seguimiento cortas
+# La carrera de la conversación solo se usa en estas intenciones ("y sus estadías", "y en tercero");
+# en costos, becas, etc. se ignora (los costos no dependen de la carrera).
+INTENCIONES_CON_CARRERA = {recuperador.INTENCION_CARRERAS, recuperador.INTENCION_ESTADIAS}
+
+# F148: coordinadores de estancias y estadías, una línea por carrera. Con carrera se muestra solo su línea.
+FRAGMENTO_COORDINADORES = "F148"
+DUDAS_GENERALES_ESTADIAS = "Dudas generales: vinculacion.academica@upq.edu.mx"
+# Alias principal de la carrera -> texto que identifica su línea en F148.
+LINEA_COORDINADOR = {
+    "itiid": "Tecnologías de la Información", "idia": "Datos e Inteligencia Artificial", "meca": "Mecatrónica",
+    "ima": "Manufactura", "ita": "Automotriz", "lad": "Administración", "lcia": "Comercio Internacional",
+}
+# Palabras que en F148 también señalan una carrera, aunque no sean alias del recuperador ("sistemas" choca con
+# MISTA y Sistemas Productivos allá). "datos" no cuenta tras artículo o posesivo: "los datos del coordinador".
+PALABRAS_COORDINADOR = [
+    (re.compile(r"\b(?:software|sistemas)\b"), "itiid"),
+    (re.compile(r"(?<!\blos )(?<!\bsus )(?<!\bmis )(?<!\btus )\bdatos\b"), "idia"),
+    (re.compile(r"\bnegocios\b"), "lcia"),
+]
 
 
 class ChatbotUPQ:
@@ -67,11 +86,14 @@ class ChatbotUPQ:
         }
 
     # ------------------------------------------------------------------ API pública
-    def responder(self, texto, contexto: str | None = None) -> dict:
+    def responder(self, texto, contexto: str | None = None, carrera: str | None = None) -> dict:
         """Recibe la pregunta del usuario y devuelve el dict del contrato (ver README).
 
         contexto: la intención de la respuesta anterior en esta conversación (memoria corta). Sirve para
         preguntas de seguimiento como "y cuánto dura" después de "qué carreras hay".
+        carrera: alias de la última carrera que nombró el usuario (recuperador.carreras_pedidas). Si la pregunta
+        no nombra carrera y la intención final es oferta_educativa o estadias, se busca con esa carrera
+        ("y sus estadías" después de "de qué trata meca"); el resultado lo dice en "carrera_usada".
         """
         inicio = time.perf_counter()
 
@@ -80,7 +102,10 @@ class ChatbotUPQ:
             return self._cerrar(self._guardrail(motivo), inicio, texto)
 
         clave = limpiar_texto(texto)
-        guardado = self.cache.get(clave)
+        # La carrera de la conversación solo cuenta si la pregunta no nombra otra.
+        carrera = carrera if carrera and not recuperador.carreras_pedidas(texto) else None
+        # Con carrera en contexto, la misma pregunta puede tener otra respuesta: no se lee de la caché.
+        guardado = None if carrera else self.cache.get(clave)
         if guardado is not None:
             guardado["origen"] = ORIGEN_CACHE
             return self._cerrar(guardado, inicio, texto)
@@ -92,21 +117,24 @@ class ChatbotUPQ:
         if usa_contexto:
             # Se responde con la intención anterior; la confianza es la que el modelo le da a esa intención.
             intencion, confianza = contexto, dict(top3)[contexto]
-            resultado = self._contestar(texto, intencion)
-        elif confianza >= self.umbral_alto:
-            resultado = self._contestar(texto, intencion)
+        if intencion not in INTENCIONES_CON_CARRERA:
+            carrera = None
+        if usa_contexto or confianza >= self.umbral_alto:
+            resultado = self._contestar(texto, intencion, carrera)
         elif confianza >= self.umbral_bajo:
-            resultado = self._fragmento_fuerte(texto, intencion) or self._aclarar(top3)
+            resultado = self._fragmento_fuerte(texto, intencion, carrera) or self._aclarar(top3)
         else:
             resultado = self._fallback(clave)
         resultado.update(intencion=intencion, confianza=confianza, top3=top3, contexto_usado=usa_contexto)
+        self._ajustar_a_la_carrera(resultado, texto, carrera)
 
         if not guardrails.validar_salida(resultado["respuesta"]):
             resultado.update(self._guardrail("salida_invalida"))
         # Solo se guardan respuestas del modelo que no cambian con el día (las del calendario sí cambian).
-        # Tampoco las que dependen del contexto: "y cuánto dura" significa otra cosa en otro tema.
+        # Tampoco las que dependen del contexto: "y cuánto dura" significa otra cosa en otro tema, y "y sus
+        # estadías" otra cosa con otra carrera.
         elif (resultado["origen"] in (ORIGEN_MODELO, ORIGEN_MODELO_FRAGMENTO)
-              and resultado["herramienta"] != "calendario" and not usa_contexto):
+              and resultado["herramienta"] != "calendario" and not usa_contexto and not resultado["carrera_usada"]):
             self.cache.set(clave, resultado)
         return self._cerrar(resultado, inicio, texto)
 
@@ -152,21 +180,23 @@ class ChatbotUPQ:
         return mejor
 
     # ------------------------------------------------------------------ niveles
-    def _contestar(self, texto: str, intencion: str) -> dict:
+    def _contestar(self, texto: str, intencion: str, carrera: str | None = None) -> dict:
         corta = self.respuestas.get(intencion)
         if corta is None:
             return self._fallback()
         eleccion = herramientas.elegir(intencion, texto) if texto else None
+        if eleccion and self._pide_coordinador_de_carrera(texto, intencion, carrera):
+            eleccion = None  # "con quién hablo de mi estadía de comercio": su coordinador (F148), no Vinculación
         if eleccion:
             nombre, args = eleccion
             return self._base(herramientas.ejecutar(nombre, **args), herramientas.FUENTES[nombre],
                               ORIGEN_MODELO, NIVEL_RESPUESTA, herramienta=nombre)
-        fragmentos = recuperador.buscar(texto, intencion, k=1) if texto else []
+        fragmentos = recuperador.buscar(texto, intencion, k=1, carrera=carrera) if texto else []
         if fragmentos:
             return self._con_fragmento(fragmentos[0], ORIGEN_MODELO)
         return self._base(corta["respuesta"], corta["fuente"], ORIGEN_MODELO, NIVEL_RESPUESTA)
 
-    def _fragmento_fuerte(self, texto: str, intencion: str) -> dict | None:
+    def _fragmento_fuerte(self, texto: str, intencion: str, carrera: str | None = None) -> dict | None:
         """Confianza media: responde con el mejor fragmento de la intención top-1 si su similitud con la pregunta
         llega a umbral_fragmento. Si no llega (o no hay fragmento), None y el orquestador aclara como siempre.
 
@@ -174,16 +204,57 @@ class ChatbotUPQ:
         """
         if self.umbral_fragmento is None:
             return None
-        fragmentos = recuperador.buscar(texto, intencion, k=1)
+        fragmentos = recuperador.buscar(texto, intencion, k=1, carrera=carrera)
         if not fragmentos or fragmentos[0].similitud < self.umbral_fragmento:
             return None
         return self._con_fragmento(fragmentos[0], ORIGEN_MODELO_FRAGMENTO)
 
     def _con_fragmento(self, f: recuperador.Fragmento, origen: str) -> dict:
+        # "intencion" es la del fragmento: puede ser otra que la del router ("estadías de meca" con estadias da
+        # F042, de oferta_educativa). La interfaz la usa como tema de la conversación.
         return self._base(f.texto, f.fuente, origen, NIVEL_RESPUESTA, fragmento={
-            "id": f.id, "titulo": f.titulo, "imagen": f.imagen,
+            "id": f.id, "intencion": f.intencion, "titulo": f.titulo, "imagen": f.imagen,
             "vigencia": f.vigencia, "similitud": f.similitud,
         })
+
+    @staticmethod
+    def _pide_coordinador_de_carrera(texto: str, intencion: str, carrera: str | None) -> bool:
+        """Estancias o estadías, pide a la persona ("coordinador", "con quién hablo") y hay carrera."""
+        limpio = limpiar_texto(texto)
+        return (intencion == recuperador.INTENCION_ESTADIAS and bool(recuperador.PIDE_ESTADIA.search(limpio))
+                and bool(recuperador.PIDE_COORDINADOR.search(limpio))
+                and bool(carrera or recuperador.carreras_pedidas(texto)))
+
+    def _ajustar_a_la_carrera(self, resultado: dict, texto: str, carrera: str | None) -> None:
+        """Ajusta una respuesta con fragmento a la carrera de la pregunta o de la conversación.
+
+        - F148 (coordinadores) con carrera: solo la línea de esa carrera más el contacto general de Vinculación.
+        - Si se buscó con la carrera de la conversación, se antepone "Sobre <carrera>:" y queda en carrera_usada.
+        """
+        f = resultado["fragmento"]
+        if not f:
+            return
+        if f["id"] == FRAGMENTO_COORDINADORES:
+            resultado["respuesta"] = self._lineas_de_coordinador(resultado["respuesta"], texto, carrera)
+        if carrera:
+            resultado["carrera_usada"] = carrera
+            resultado["respuesta"] = f"Sobre {recuperador.nombre_carrera(carrera)}:\n\n{resultado['respuesta']}"
+
+    @staticmethod
+    def _lineas_de_coordinador(texto_f148: str, pregunta: str, carrera: str | None) -> str:
+        """Las líneas de F148 de las carreras pedidas (o la de la conversación); sin carrera, el texto completo."""
+        pedidas = recuperador.carreras_pedidas(pregunta)
+        if not pedidas:
+            limpio = limpiar_texto(pregunta)
+            pedidas = {alias for patron, alias in PALABRAS_COORDINADOR if patron.search(limpio)}
+        pedidas = pedidas or ({carrera} if carrera else set())
+        marcas = [LINEA_COORDINADOR[a] for a in pedidas if a in LINEA_COORDINADOR]
+        # Una línea por carrera: "Mecatrónica: Arturo Hernández Hernández, arturo.hernandez@upq.mx."
+        lineas = [linea for linea in re.split(r"(?<=\.)\s+(?=[A-ZÁÉÍÓÚÑ])", texto_f148)
+                  if any(marca in linea.split(":")[0] for marca in marcas)]
+        if not lineas:
+            return texto_f148
+        return "\n\n".join(lineas + [DUDAS_GENERALES_ESTADIAS])
 
     def _aclarar(self, top3: list) -> dict:
         # Saludo, despedida y agradecimiento no son temas que valga la pena sugerir en "¿Quisiste decir…?".
@@ -235,7 +306,7 @@ class ChatbotUPQ:
             "intencion": None, "confianza": 0.0, "top3": [],
             "respuesta": respuesta, "fuente": fuente, "es_fallback": es_fallback,
             "origen": origen, "nivel": nivel, "fragmento": None, "herramienta": None, "sugerencias": [],
-            "contexto_usado": False, "fallback_tema": None,
+            "contexto_usado": False, "fallback_tema": None, "carrera_usada": None,
         }
         resultado.update(extra)
         return resultado

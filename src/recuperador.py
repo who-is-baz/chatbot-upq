@@ -41,8 +41,13 @@ _NOMBRE_CARRERA = re.compile(r"\b(" + "|".join(NOMBRES_CARRERAS) + r")\b")
 # La pregunta (o el título) habla de materias, cuatrimestres o estadías, no del resumen de la carrera.
 PIDE_DETALLE = re.compile(r"materia|asignatura|cuatri|estadia")
 PIDE_ESTADIA = re.compile(r"\b(?:estadias?|estancias?)\b")
-# "coordinador de estadías de meca": pide a la persona (F148, lista general por carrera), no las estadías del plan.
-PIDE_COORDINADOR = re.compile(r"\b(?:coordina\w*|responsable)\b")
+# "coordinador de estadías de meca", "con quién hablo de mi estadía de comercio": pide a la persona (F148, lista
+# por carrera), no las estadías del plan. Solo se revisa cuando la pregunta ya habla de estancias o estadías.
+_PERSONA = r"con quien (?:veo|hablo|me comunico|reviso|pregunto)|a quien le (?:pregunto|escribo)"
+PIDE_COORDINADOR = re.compile(rf"\b(?:coordina\w*|responsable|{_PERSONA})\b")
+# Estas frases no se parecen al título de F148 ("coordinador"): con carrera, van directo a ese fragmento.
+PIDE_PERSONA = re.compile(rf"\b(?:{_PERSONA})\b")
+TITULO_COORDINADORES = "Coordinadores de Estancias y Estadías"  # inicio del título de F148
 INTENCION_CARRERAS, INTENCION_ESTADIAS, INTENCION_COSTOS = "oferta_educativa", "estadias", "costos_pagos"
 
 # Costos: "cuánto cuesta la maestría" o "precio del posgrado de MIA" (ya sin acentos).
@@ -125,11 +130,31 @@ def _alias_en_titulo(titulo: str) -> set[str]:
 
 _alias_de_fragmento = [_alias_en_titulo(t) for t in _df["titulo"]]
 
+# Cada alias -> el alias principal de su carrera (el primero entre paréntesis: "ti" -> "itiid", "im" -> "meca"),
+# y el alias principal -> el nombre de la carrera (el título antes del paréntesis: "Ingeniería Mecatrónica").
+_PRINCIPAL, _NOMBRE = {}, {}
+for _titulo in _df["titulo"]:
+    _parentesis = re.search(r"^(.*?) \(([^)]*)\)", _titulo)
+    _alias = [a for a in limpiar_texto(_parentesis.group(2)).split() if a in ALIAS_CARRERAS] if _parentesis else []
+    if _alias:
+        _NOMBRE.setdefault(_alias[0], _parentesis.group(1))
+        for _a in _alias:
+            _PRINCIPAL.setdefault(_a, _alias[0])
 
-def _carreras_pedidas(texto: str) -> set[str]:
-    """Alias de las carreras que nombra la pregunta, por sigla ("IMA") o por nombre ("manufactura")."""
+
+def carreras_pedidas(texto: str) -> set[str]:
+    """Carreras que nombra la pregunta, por sigla ("IMA") o por nombre ("manufactura").
+
+    Devuelve el alias principal de cada una, así "TI" y "tecnologías de la información" cuentan como una sola.
+    """
     limpio = limpiar_texto(texto)
-    return (set(limpio.split()) & ALIAS_CARRERAS) | {NOMBRES_CARRERAS[m] for m in _NOMBRE_CARRERA.findall(limpio)}
+    alias = (set(limpio.split()) & ALIAS_CARRERAS) | {NOMBRES_CARRERAS[m] for m in _NOMBRE_CARRERA.findall(limpio)}
+    return {_PRINCIPAL.get(a, a) for a in alias}
+
+
+def nombre_carrera(alias: str) -> str:
+    """Nombre de la carrera de un alias ("meca" -> "Ingeniería Mecatrónica"); si no se conoce, el alias."""
+    return _NOMBRE.get(_PRINCIPAL.get(alias, alias), alias)
 
 
 def _filtrar_por_alias(texto: str, indices):
@@ -137,7 +162,7 @@ def _filtrar_por_alias(texto: str, indices):
 
     Devuelve (índices, exacto); exacto es True si ya quedó un cuatrimestre concreto, las estadías o el resumen de una pregunta de materias.
     """
-    palabras = _carreras_pedidas(texto)
+    palabras = carreras_pedidas(texto)
     if not palabras:
         # Regla: sin una carrera nombrada, la pregunta es general ("qué licenciaturas tiene la UPQ", "qué es el
         # TSU") y no debe responderse con el fragmento de una carrera al azar. Los ~70 fragmentos por carrera
@@ -183,7 +208,7 @@ def _filtrar_costos(texto: str, indices):
         if posgrado:
             return posgrado, True
     indices = [i for i, es in zip(indices, es_posgrado) if not es]
-    if (_carreras_pedidas(texto) or PIDE_CARRERA_O_MODALIDAD.search(limpio)) and not tramite:
+    if (carreras_pedidas(texto) or PIDE_CARRERA_O_MODALIDAD.search(limpio)) and not tramite:
         principales = [i for i in indices if _df.at[i, "titulo"].startswith(TITULO_COSTOS_PRINCIPALES)]
         if principales:
             return principales, True
@@ -210,15 +235,25 @@ def _filtrar_por_ruta(texto: str, indices):
     return [i for i in indices if i not in rutas], False
 
 
-def buscar(texto: str, intencion: str, k: int = 1, umbral: float = UMBRAL_SIMILITUD) -> list[Fragmento]:
-    """Devuelve hasta k fragmentos de la intención con similitud >= umbral, del más parecido al menos."""
+def buscar(texto: str, intencion: str, k: int = 1, umbral: float = UMBRAL_SIMILITUD,
+           carrera: str | None = None) -> list[Fragmento]:
+    """Devuelve hasta k fragmentos de la intención con similitud >= umbral, del más parecido al menos.
+
+    carrera: alias de la carrera de la conversación. Si la pregunta no nombra ninguna, los filtros (carrera,
+    cuatrimestre y estadías) la tratan como si la trajera: "y sus estadías" con "meca" = "estadías de meca".
+    La similitud se mide con la pregunta tal cual: el alias suelto movía el parecido hacia otros fragmentos.
+    El orquestador decide cuándo pasarla.
+    """
+    pregunta = texto
+    if carrera and not carreras_pedidas(texto):
+        texto = f"{texto} {carrera}"
     # Las estadías viven en dos intenciones: las de cada carrera en oferta_educativa y la explicación
     # general en estadias. Sin esto, "qué son las estadías" con oferta_educativa daba las de una carrera
     # al azar, y "estadías de IDIA" con estadias daba la explicación general.
     # Excepción: si pide al coordinador o responsable, se queda en estadias aunque nombre la carrera.
     limpio = limpiar_texto(texto)
     if intencion in (INTENCION_CARRERAS, INTENCION_ESTADIAS) and PIDE_ESTADIA.search(limpio):
-        pide_carrera = _carreras_pedidas(texto) and not PIDE_COORDINADOR.search(limpio)
+        pide_carrera = carreras_pedidas(texto) and not PIDE_COORDINADOR.search(limpio)
         intencion = INTENCION_CARRERAS if pide_carrera else INTENCION_ESTADIAS
     indices = _df.index[_df["intencion"] == intencion]
     if len(indices) == 0:
@@ -226,12 +261,17 @@ def buscar(texto: str, intencion: str, k: int = 1, umbral: float = UMBRAL_SIMILI
     if intencion == INTENCION_COSTOS:
         # Los costos no dependen de la carrera (F085): "cuánto cuesta meca" no debe ir al resumen de Mecatrónica.
         indices, exacto = _filtrar_costos(texto, indices)
+    elif (intencion == INTENCION_ESTADIAS and PIDE_ESTADIA.search(limpio) and PIDE_PERSONA.search(limpio)
+          and carreras_pedidas(texto)):
+        # "con quién hablo de mi estadía de comercio": el coordinador de esa carrera (F148).
+        coordinadores = [i for i in indices if _df.at[i, "titulo"].startswith(TITULO_COORDINADORES)]
+        indices, exacto = (coordinadores, True) if coordinadores else (indices, False)
     else:
         indices, exacto = _filtrar_por_alias(texto, indices)
     indices, ruta_clara = _filtrar_por_ruta(texto, indices)
     if exacto or ruta_clara:
         umbral = 0.0  # ya está claro qué se pide: no hace falta que el texto se parezca
-    consulta = _vectorizador.transform([limpiar_texto(texto)])
+    consulta = _vectorizador.transform([limpiar_texto(pregunta)])
     similitudes = cosine_similarity(consulta, _matriz[indices])[0]
     orden = similitudes.argsort()[::-1][:k]
 

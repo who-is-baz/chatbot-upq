@@ -6,6 +6,7 @@ import pytest
 
 from src import recuperador, router
 from src.chatbot import ChatbotUPQ
+from src.preprocesamiento import limpiar_texto
 
 CLAVES = {"intencion", "confianza", "respuesta", "fuente", "es_fallback", "top3", "origen", "latencia_ms"}
 
@@ -544,3 +545,122 @@ def test_reintento_de_admision_da_el_segundo_proceso(bot, texto):
     r = bot.responder(texto)
     assert r["nivel"] == "respuesta" and r["intencion"] == "admision"
     assert r["fragmento"]["id"] in {"F005", "F001"}
+
+
+# ---------------------------------------------------------------- carrera de la conversación (modelo real)
+def conversar(bot, textos):
+    """Pasa los textos por el bot con la memoria de app.py: intención del tema y última carrera nombrada."""
+    contexto = carrera = None
+    resultados = []
+    for texto in textos:
+        r = bot.responder(texto, contexto=contexto, carrera=carrera)
+        carreras = recuperador.carreras_pedidas(texto)
+        if carreras:
+            carrera = next(iter(carreras)) if len(carreras) == 1 else None
+        if r["nivel"] == "respuesta":
+            contexto = (r["fragmento"] or {}).get("intencion") or r["intencion"]
+        resultados.append(r)
+    return resultados
+
+
+def ids(resultados):
+    return [r["fragmento"] and r["fragmento"]["id"] for r in resultados]
+
+
+def test_seguimiento_recuerda_la_carrera_y_cambia_con_otra():
+    r = conversar(ChatbotUPQ(), ["de qué trata mecatrónica", "y cuántas materias tiene", "y en tercer cuatrimestre",
+                                 "y sus estadías", "y la de administración", "y sus estadías"])
+    assert ids(r) == ["F011", "F011", "F036", "F042", "F014", "F069"]
+    assert [x["carrera_usada"] for x in r] == [None, "meca", "meca", "meca", None, "lad"]
+
+
+def test_la_carrera_usada_se_anuncia_antes_de_la_respuesta():
+    r = ChatbotUPQ().responder("y sus estadías", carrera="meca")
+    assert r["respuesta"].startswith("Sobre Ingeniería Mecatrónica:\n\n")
+    sin = ChatbotUPQ().responder("de qué trata mecatrónica", carrera="lad")  # nombra la suya: no se usa la otra
+    assert sin["carrera_usada"] is None and not sin["respuesta"].startswith("Sobre")
+
+
+@pytest.mark.parametrize("texto, esperado", [("cuánto cuesta", "F085"), ("cuánto cuesta la inscripción", "F085")])
+def test_costos_ignoran_la_carrera_de_la_conversacion(texto, esperado):
+    r = ChatbotUPQ().responder(texto, carrera="meca")
+    assert r["fragmento"]["id"] == esperado and r["carrera_usada"] is None
+    assert not r["respuesta"].startswith("Sobre")
+
+
+def test_sin_carrera_en_contexto_todo_igual():
+    bot = ChatbotUPQ()
+    r = conversar(bot, ["y cuántas materias tiene", "y en tercer cuatrimestre", "y sus estadías"])
+    assert all(x["carrera_usada"] is None and not x["respuesta"].startswith("Sobre") for x in r)
+    assert r[2]["fragmento"]["id"] == "F103"  # la explicación general de estadías, como antes
+
+
+def test_respuesta_con_carrera_no_entra_ni_sale_de_la_cache():
+    bot = ChatbotUPQ()
+    assert bot.responder("y sus estadías")["fragmento"]["id"] == "F103"   # se guarda sin carrera
+    con = bot.responder("y sus estadías", carrera="meca")
+    assert con["origen"] == "modelo" and con["fragmento"]["id"] == "F042"  # no usa la guardada
+    assert bot.cache.get(limpiar_texto("y sus estadías"))["fragmento"]["id"] == "F103"  # ni la reemplaza
+
+
+def test_carreras_pedidas_es_publica_y_junta_alias_de_la_misma_carrera():
+    assert recuperador.carreras_pedidas("TI o tecnologías de la información") == {"itiid"}
+    assert recuperador.carreras_pedidas("meca o IA") == {"meca", "idia"}
+    assert recuperador.carreras_pedidas("qué becas hay") == set()
+    assert recuperador.nombre_carrera("im") == "Ingeniería Mecatrónica"
+
+
+# ---------------------------------------------------------------- coordinador de estadías por carrera (F148)
+CORREOS_COORDINADOR = {
+    "itiid": "lilia.jimenez@upq.edu.mx", "idia": "pamela.ibarra@upq.edu.mx", "meca": "arturo.hernandez@upq.mx",
+    "ima": "maylu.romero@upq.edu.mx", "ita": "araceli.gonzalez@upq.edu.mx", "lad": "gerardo.gonzalez@upq.edu.mx",
+    "lcia": "estancias.negocios@upq.edu.mx",
+}
+
+
+def correos_en(respuesta):
+    return {c for c in CORREOS_COORDINADOR.values() if c in respuesta}
+
+
+@pytest.mark.parametrize("texto, carrera", [
+    ("quién es el coordinador de estadías de TI", "itiid"),
+    ("coordinador de estancias de software", "itiid"),
+    ("quién coordina las estadías de sistemas", "itiid"),
+    ("quién es el coordinador de estadías de IDIA", "idia"),
+    ("coordinador de estancias de datos", "idia"),
+    ("quién coordina las estadías de meca", "meca"),
+    ("quién es el coordinador de estadías de manufactura", "ima"),
+    ("coordinador de estancias de IMA", "ima"),
+    ("quién coordina las estadías de automotriz", "ita"),
+    ("coordinador de estancias de ITA", "ita"),
+    ("quién es el coordinador de estadías de administración", "lad"),
+    ("coordinador de estancias de LAD", "lad"),
+    ("quién coordina las estadías de comercio internacional", "lcia"),
+    ("coordinador de estancias de negocios", "lcia"),
+    ("con quién hablo de mi estadía de comercio", "lcia"),
+    ("a quién le escribo sobre la estancia de meca", "meca"),
+    ("con quién me comunico para la estadía de TI", "itiid"),
+])
+def test_coordinador_de_una_carrera_da_solo_su_linea(bot, texto, carrera):
+    r = bot.responder(texto)
+    assert r["fragmento"]["id"] == "F148"
+    assert correos_en(r["respuesta"]) == {CORREOS_COORDINADOR[carrera]}
+    assert r["respuesta"].endswith("Dudas generales: vinculacion.academica@upq.edu.mx")
+
+
+@pytest.mark.parametrize("texto", ["quién coordina las estadías", "dame los datos del coordinador de estadías"])
+def test_coordinador_sin_carrera_da_la_lista_completa(bot, texto):
+    r = bot.responder(texto)
+    assert r["fragmento"]["id"] == "F148" and correos_en(r["respuesta"]) == set(CORREOS_COORDINADOR.values())
+
+
+def test_coordinador_con_la_carrera_de_la_conversacion():
+    r = ChatbotUPQ().responder("quién coordina las estadías", carrera="lad")
+    assert r["fragmento"]["id"] == "F148" and r["carrera_usada"] == "lad"
+    assert correos_en(r["respuesta"]) == {CORREOS_COORDINADOR["lad"]}
+    assert r["respuesta"].startswith("Sobre Licenciatura en Administración:")
+
+
+def test_con_quien_hablo_sin_carrera_sigue_dando_vinculacion(bot):
+    r = bot.responder("con quién hablo de mi estadía")
+    assert r["herramienta"] == "contacto" and "vinculacion.academica@upq.edu.mx" in r["respuesta"]
